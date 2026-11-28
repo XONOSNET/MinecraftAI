@@ -577,3 +577,20 @@ Thus code checks establish opt-in routing and guard behavior, not successful
 native fighting, improved survival or a completed home. The next native check
 requires ordinary memory headroom and should exercise low-stakes defense,
 valuable-load cover and refusal on wet footing using the published verifier.
+
+Commit `b63e85a` was pushed and applied with a HomeAI01-supervisor-only reload.
+The pilot reconnected with the same player/world UUID, enabled adaptive profile
+and protected wood threshold of 16. Its served dashboard contains the new
+controls. `logs/pilot-risk-live-reload.json` verifies unchanged Paper PID
+119540, unchanged main controller PID 117420 and available production
+fingerprints `f399d8a9ddeca0fd`, all eight fresh heartbeats, identical checkpoint
+bytes and unchanged learning options with automatic learning active in round
+591. The main controller was not reloaded; its later deployment must follow
+the normal protected, same-source fresh-comparison procedure.
+
+The live follow-up is **not a combat success**. Its actual bone, arrow and one
+dirt classify as low stakes, but it remains inside the existing damaged burrow
+at approximately [19.51, 62, -58.53]. The reported open supporting shell at
+[20, 62, -59] blocks recovery before an exposure/attack decision. That physical
+guard was preserved. No live resources, healing, teleport or artificial enemy
+were supplied, and no improved completion or survival result is claimed.
