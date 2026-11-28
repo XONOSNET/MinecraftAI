@@ -19,6 +19,15 @@ function threats(b,standing=b.entity.position){
  const proxy=Object.create(b);proxy.entity={...b.entity,position:standing};
  return Object.values(b.entities||{}).filter(e=>alive(b,e)&&MOBS.has(e.name)&&!require('./shelter_policy').neutralSpider?.(b,e,standing)&&e.position?.distanceTo(standing)<18&&combat.visible(proxy,e));
 }
+function acceptsExitRisk(t,b,w,standing,enemies){
+ const policy=require('./shelter_policy'),time=b.time?.timeOfDay;
+ if(typeof b.labPersistentRisk!=='function'||!Number.isFinite(time)||time<0||time>=24000)return false;
+ const choice=policy.riskOverride?.(b,w,t,{mode:'cover',reason:'Checking exposure from protected cover',
+  night:time>=12000,underground:policy.underground(b)},enemies,{exitOnly:true,position:standing});
+ // This changes willingness to face a visible encounter only. The native
+ // dry shell, cap, support, real dirt, headroom and landing checks still run.
+ return choice?.allow_burrow_exit===true&&['fight','work'].includes(choice.mode);
+}
 function shellProblem(b,feet,s){
  // Two removed earth cells, an untouched floor, and a raised surface cap
  // supported by one protective dirt lip. Every surrounding cell stays solid.
@@ -316,9 +325,10 @@ async function tick(t,b,motor,state,api,scan,tasks){
   const time=b.time?.timeOfDay,day=Number.isFinite(time)&&time>=0&&time<12000;
   const nearby=threats(b,feet.offset(.5,0,.5));
   const blocker=nearby.find(e=>ARCHERS.has(e.name)||e.position.distanceTo(feet.offset(.5,0,.5))<12);
-  s.waitReason=!day?'daylight':blocker?blocker.name+' '+Math.round(blocker.position.distanceTo(feet.offset(.5,0,.5)))+'m above shelter':null;
+  const willing=acceptsExitRisk(t,b,w,feet.offset(.5,0,.5),nearby);
+  s.waitReason=willing?null:!day?'daylight':blocker?blocker.name+' '+Math.round(blocker.position.distanceTo(feet.offset(.5,0,.5)))+'m above shelter':null;
   t.message='Emergency burrow: '+(s.waitReason?'waiting for '+s.waitReason:'clear daylight exit; preparing to leave');
-  if(day&&!blocker){
+  if(willing||day&&!blocker){
    if(s.workspace&&await require('./burrow_workspace').returnToExit(t,b,motor,s,state,api,scan,tasks))return true;
    s.stage='open';s.progressAt=now;
   }
@@ -330,7 +340,8 @@ async function tick(t,b,motor,state,api,scan,tasks){
  }
  if(s.stage==='open'){
   const time=b.time?.timeOfDay,nearby=threats(b,feet.offset(.5,0,.5));
-  if(!Number.isFinite(time)||time>=12000||nearby.some(e=>ARCHERS.has(e.name)||e.position.distanceTo(feet.offset(.5,0,.5))<12)){s.stage='hidden';t.message='Exit no longer clear: keeping the refuge sealed';return true;}
+  const willing=acceptsExitRisk(t,b,w,feet.offset(.5,0,.5),nearby);
+  if(!willing&&(!Number.isFinite(time)||time>=12000||nearby.some(e=>ARCHERS.has(e.name)||e.position.distanceTo(feet.offset(.5,0,.5))<12))){s.stage='hidden';t.message='Exit no longer clear: keeping the refuge sealed';return true;}
   const block=b.blockAt(cap);if(!cover(block,s.cap_name))throw Error('Emergency roof changed before exit');
   await b.dig(block,true);if(!openCell(b.blockAt(cap)))throw Error('Emergency roof did not open');
   s.stage='reclaim';t.lastProgress=s.progressAt=Date.now();return true;

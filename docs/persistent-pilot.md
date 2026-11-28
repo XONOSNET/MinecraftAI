@@ -165,6 +165,45 @@ temporary shelter. The plugin exposes no live item grants, destructive setup,
 home teleport or forced home spawnpoint operation. Fixture-only destructive
 commands reject the continuing world's name and resident identity.
 
+## Adaptive combat risk
+
+HomeAI01 defaults to **Bold when carrying little**. It may defend itself with
+basic tools, its actual held item or fists, including at low health or hunger,
+and continue checked work at night when no threat is visible. Death and item
+loss remain real. This is an explicit controller tradeoff, not neural learning.
+The eight production training bots retain their existing risk policy.
+
+Carried progress changes that decision immediately. The default protected wood
+load is 16 logs (or 64 planks); armor, mined metals, advanced or enchanted tools,
+home equipment and substantial food, lighting, wool or stone reserves also
+trigger protection. The pilot dashboard at `http://127.0.0.1:8100/` shows the
+current assessment and lets the operator choose Conservative or adjust the wood
+threshold from 4 to 64 logs. Apply changes without restarting or starting a
+paused pilot. Settings are atomically stored in
+`data/persistent-pilot/control.json`; loopback `POST /risk` accepts
+`enabled`, `profile` (`adaptive` or `conservative`) and `valuableLogs`.
+
+Aggression still requires observed enemies, supported combat mechanics, loaded
+dry footing and checked approach/withdrawal terrain. Groups, unsupported mobs,
+dangerous ranged approaches and explosives near homes still cause retreat.
+Creeper combat requires an actual weapon and a checked escape. Calm daylight
+spiders are not deliberately provoked. Native aiming, sight, reach, cooldown,
+movement, water and ownership checks remain in force. Sound burrow exits can
+accept exposure when little is carried, while shell, materials, headroom and
+landing checks remain mandatory. Valuable pickups and changed settings are
+rechecked after a model proposal and before requesting an attack.
+
+Focused regressions and the separate native fixture are:
+
+```powershell
+node --test tests/pilot-risk-policy.test.js tests/pilot-risk-integration.test.js
+.venv/Scripts/python.exe -u -m scripts.verify_pilot_risk --run --duration 240 --output logs/pilot-risk-native
+```
+
+Use an unused output directory for each attempt. The fixture retains the
+existing production lifecycle, memory and cleanup guards. Its supplied zombies,
+health, inventory and terrain are test conditions, not autonomous achievements.
+
 ## Reproduction and observation
 
 Focused checks are `node --test tests/persistent-*.test.js` and

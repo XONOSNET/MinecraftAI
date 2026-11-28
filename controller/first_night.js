@@ -21,6 +21,11 @@ function init(t,w){t.wilderness={exploration:new Exploration(),memory:new Wilder
 function priority(b,t,w){
  const n=t.wilderness,sheltered=t.milestones.includes('hut')&&!t.homeDamage?.unsafe,threat=shelterPolicy.threats(b).find(e=>e.position.distanceTo(b.entity.position)<10);
  const needsHealing=b.health<18&&b.food<18;
+ if(typeof b.labPersistentRisk==='function'){
+  const choice=shelterPolicy.assess(b,w,t),e=choice.engagement;
+  if(choice.mode==='fight'&&e?.pilotRisk&&e.expendable&&e.enemy.position.distanceTo(b.entity.position)<=3)
+   return {kind:'defend',reason:choice.reason};
+ }
  if(Date.now()>=(n.eatRetryAt||0)){
   if(meals(b)&&(b.food<=16||needsHealing))return {kind:'eat',reason:'Restore hunger before continuing'};
   if((b.food<=10||n.resume&&needsHealing)&&SAFE_RAW.some(name=>count(b,name)))return {kind:'eat raw',reason:'Emergency food while cooking is unavailable'};
@@ -30,7 +35,7 @@ function priority(b,t,w){
  // awards its milestone. Do not interrupt its final door/entry work to seek
  // a burrow from inside that already verified shell.
  if(risk.mode==='cover'&&['door','enter','shelter'].includes(t.phase)&&!t.homeDamage?.unsafe&&require('./world_navigation').insideHome(b.entity.position,t.plot)&&!shelterPolicy.threats(b).some(e=>require('./world_navigation').insideHome(e.position,t.plot))&&require('./hut_teacher').intact(b,t.plot))return {kind:'finish enclosure',reason:'Secure the completed house shell before seeking other cover'};
- if(risk.mode==='cover'||n.shelterWatch&&shelterPolicy.danger(b))return {kind:require('./refuge_choice').homeReachable(t,b,w)?'retreat':'seek cover',reason:risk.mode==='cover'?risk.reason:'Sheltered: wait for daylight and a clear area'};
+ if(risk.mode==='cover'||n.shelterWatch&&!risk.risk?.expendable&&shelterPolicy.danger(b))return {kind:require('./refuge_choice').homeReachable(t,b,w)?'retreat':'seek cover',reason:risk.mode==='cover'?risk.reason:'Sheltered: wait for daylight and a clear area'};
  if(risk.mode==='fight')return {kind:'defend',reason:risk.reason};
  if(t.phase==='night_seek_cover')return {kind:'resume',reason:'Daylight and a clear area allow work to resume'};
  if(sheltered&&(b.health<12&&b.food>=18||threat))return {kind:'retreat',reason:threat?'Visible '+threat.name+' nearby':'Recover health inside the hut'};
@@ -64,6 +69,12 @@ async function interrupt(t,b,motor,state,api,scan){
  if(sunrise&&(t.phase!=='night_hold'||!watchInterior(t,b)||t.homeDamage?.unsafe))nightSleep.resetWatch(t);
  if(t.wilderness.burrow)return require('./emergency_burrow').tick(t,b,motor,state,api,scan,require('./tasks'));
  const n=t.wilderness,p=priority(b,t,state.world);n.priority=p.kind;n.reason=p.reason;
+ // A persistent resident may deliberately resume fighting or work when its
+ // carried stake is small. Do not let a previous cover latch veto that choice.
+ if(n.shelterWatch&&typeof b.labPersistentRisk==='function'){
+  const risk=shelterPolicy.assess(b,state.world,t);
+  if(risk.risk?.enabled&&risk.risk.expendable&&risk.mode!=='cover')n.shelterWatch=false;
+ }
  // Food, tool replacement and task resumption must not steal a checked jump.
  // If only the airborne start blocks replanning an active retreat, settle on
  // its checked landing before selecting another refuge. Close threats still preempt.

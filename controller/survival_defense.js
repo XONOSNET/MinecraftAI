@@ -4,7 +4,7 @@ const HOSTILES=new Set(['zombie','zombie_villager','husk','drowned','skeleton','
 const WEAPONS=['netherite_sword','diamond_sword','iron_sword','netherite_axe','diamond_axe','iron_axe','stone_axe','stone_sword','wooden_axe','wooden_sword','golden_axe','golden_sword'];
 function target(t,b,w){
  const risk=require('./shelter_policy').assess(b,w,t);
- if(risk.mode==='cover'||t.wilderness?.shelterWatch)return null;
+ if(risk.mode==='cover'||t.wilderness?.shelterWatch&&!risk.engagement?.pilotRisk)return null;
  if(!w.first_night?.hostiles||b.isSleeping)return null;
  const bounds=w.bounds,p=b.entity.position;
  const chosen=risk.engagement?.enemy;
@@ -36,7 +36,7 @@ async function tick(t,b,motor,state,api,scan){
  // combat still respects cooldown, range, line of sight and equipment gates.
  const minY=b.game?.minY??-64,maxY=minY+(b.game?.height??384)-1;
  const task={kind:'combat',mobs:[enemy.name],mob_label:'',target_id:enemy.id,bounds:state.world.bounds,min_y:minY,max_y:maxY,weapon,
-  shield:!!style&&readiness.shield,kill_target:1,critical_hits:style==='melee',safe_walk:true,strict_ground:true,avoid_players:true};
+  shield:!!style&&readiness.shield,kill_target:1,critical_hits:style==='melee'&&!readiness?.pilotRisk,safe_walk:true,strict_ground:true,avoid_players:true};
  const now=Date.now(),healthKey=b.registry?.entitiesByName?.[enemy.name]?.metadataKeys?.indexOf('health'),enemyHealth=healthKey>=0?enemy.metadata?.[healthKey]:undefined;
  if(runtime.target_id!==enemy.id){
   runtime.progressAt=now;runtime.bestDistance=Infinity;runtime.enemyHealth=undefined;
@@ -58,7 +58,14 @@ async function tick(t,b,motor,state,api,scan){
  const guard=rangedGuard(style,aligned,distance,sensed);
  const teacher=mustBack?(aligned?3:sensed.angle>0?1:2):keepRange?4:guard??combat.teacher(sensed,task);
  const reply=await api('/step',{agent:b.username,run:state.run,world_skill:'combat',obs,teacher,reward:0,position:[p.x,p.y,p.z],health:b.health,food:b.food,hits:rays.hits,perception_ms:0,steps:0,goal:[enemy.position.x,enemy.position.y,enemy.position.z],task:'combat',metrics:{...sensed.metrics,engagement_style:style||'close_defense'}});
- if(style&&(b.health<require('./shelter_work').rules.combat.min_health||b.food<require('./shelter_work').rules.combat.min_food)){
+ // The disposable-inventory pilot explicitly accepts combat loss. Recheck its
+ // actual carried value and footing after the proposal before that exception.
+ const currentRisk=readiness?.pilotRisk?require('./shelter_policy').assess(b,state.world,t):risk;
+ if(readiness?.pilotRisk&&(currentRisk.mode!=='fight'||!currentRisk.engagement?.pilotRisk||
+    currentRisk.engagement.enemy?.id!==enemy.id)){
+  motor.pause();b.deactivateItem?.();t.message=currentRisk.reason;return true;
+ }
+ if(style&&!readiness?.expendable&&(b.health<require('./shelter_work').rules.combat.min_health||b.food<require('./shelter_work').rules.combat.min_food)){
   disengage(t,b,'Health or hunger fell during the encounter');motor.pause();return true;
  }
  let action=Number.isInteger(reply.action)&&reply.action>=0&&reply.action<7?reply.action:4;

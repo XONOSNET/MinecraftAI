@@ -537,3 +537,43 @@ and metadata history, so it does not establish that this mechanism caused that
 death. Reproduce that sequence in private Paper with per-entity metadata and
 native damage-source diagnostics before changing the exit exception. Do not
 weaken clearance or label this as a learned improvement from the current trace.
+
+## Inventory-aware aggression, 2026-11-28
+
+The operator explicitly requested accepting death when little is carried.
+HomeAI01's pre-change record was 96 deaths, 96 respawns, 75 recoveries and zero
+completed useful goals, with memory pressure intermittently suspending it.
+Those continuing-world counters and consequences were preserved.
+
+The opt-in adaptive controller classifies actual carried inventory, allows
+bounded close defense with fists/basic equipment at low health, and permits
+clear night work and physically checked burrow departures. Valuable loads
+retain protection. The dashboard exposes the profile, wood threshold and live
+reason. Production bots do not attach this opt-in hook. No model weights,
+lesson criteria or difficulty changed.
+
+Code validation: **988 JavaScript tests passed** with
+`node --test tests/*.test.js`; **630 Python tests passed** with
+`.venv/Scripts/python.exe -m pytest -q`. The 28 focused policy/integration tests
+cover actual combat-helper dispatch, a newly acquired valuable load cancelling
+an attack, stale shelter-watch state, close defense before eating, physical
+burrow guards (including refusal to climb toward a creeper), default production behavior, persisted settings and HTTP input
+validation. An initially failing food-priority reproduction was corrected:
+only an opted-in disposable close encounter can preempt eating. Dashboard
+inline JavaScript also parses successfully.
+
+Native verification is **not complete**. Three separate owner attempts at
+`logs/pilot-risk-native-v1/`, `-v2/` and `-v3/` were refused at preflight with
+84.5%, 85.6% and 84.0% RAM respectively (launch requires strictly below 84%
+and at least 5 GiB available). No private JVM, player, world or fight was
+started; all three cleanup reports confirm closed process/port/world state.
+The final attempt is also recorded in `logs/pilot-risk-native-window.json`.
+Temporary Java free-heap ratios and explicit collection were tried without
+restarting Paper. Original MinHeapFreeRatio=40 and MaxHeapFreeRatio=70 were
+restored and independently read back. No permanent heap setting or weaker
+fixture memory limit was introduced; further capacity retries were stopped.
+
+Thus code checks establish opt-in routing and guard behavior, not successful
+native fighting, improved survival or a completed home. The next native check
+requires ordinary memory headroom and should exercise low-stakes defense,
+valuable-load cover and refusal on wet footing using the published verifier.

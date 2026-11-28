@@ -6,6 +6,7 @@ const fs = require('node:fs'), path = require('node:path'), http = require('node
 const {randomUUID} = require('node:crypto');
 const {Vec3} = require('vec3');
 const {open: openState} = require('./state.cjs');
+const riskPolicy = require('./risk_policy.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const PRIMARY = 'lab_persistent_pilot', IDENTITY = 'HomeAI01', DAY = 24000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -83,7 +84,7 @@ function cameraRequest(action, payload={}) {
     throw Error('Camera distance must be 1–16, height 2–12, and night vision enabled or disabled');
   return {player,target:IDENTITY,view:'shoulder',distance,height,cycle_enabled:false,active_only:false,night_vision:night};
 }
-async function cameraBody(req) {
+async function cameraBody(req,label='Camera') {
   // A camera request cannot retain an unbounded body or an idle HTTP handler.
   return new Promise((resolve,reject)=>{
     let body='',size=0,done=false;
@@ -92,12 +93,21 @@ async function cameraBody(req) {
       req.removeListener('data',data);req.removeListener('end',end);req.removeListener('error',fail);req.removeListener('aborted',abort);
       if(error){req.resume();reject(error);}else resolve(value);
     };
-    const timer=setTimeout(()=>finish(Error('Camera request timed out')),2000);
-    const data=chunk=>{size+=chunk.length;if(size>2048)finish(Error('Camera request is too large'));else body+=chunk;};
-    const end=()=>{try{finish(null,body?JSON.parse(body):{});}catch{finish(Error('Enter valid camera settings'));}};
-    const fail=()=>finish(Error('Camera request was interrupted')),abort=()=>finish(Error('Camera request was interrupted'));
+    const timer=setTimeout(()=>finish(Error(label+' request timed out')),2000);
+    const data=chunk=>{size+=chunk.length;if(size>2048)finish(Error(label+' request is too large'));else body+=chunk;};
+    const end=()=>{try{finish(null,body?JSON.parse(body):{});}catch{finish(Error('Enter valid '+label.toLowerCase()+' settings'));}};
+    const fail=()=>finish(Error(label+' request was interrupted')),abort=()=>finish(Error(label+' request was interrupted'));
     req.on('data',data);req.on('end',end);req.on('error',fail);req.on('aborted',abort);
   });
+}
+function riskRequest(value,previous=riskPolicy.DEFAULTS){
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['enabled','profile','valuableLogs'].includes(k)))
+    throw Error('Choose valid combat risk settings');
+  const result={...previous,...value};
+  if(typeof result.enabled!=='boolean'||!['adaptive','conservative'].includes(result.profile)||
+    !Number.isInteger(result.valuableLogs)||result.valuableLogs<4||result.valuableLogs>64)
+    throw Error('Choose adaptive or conservative combat and a wood reserve between 4 and 64 logs');
+  return result;
 }
 class HttpBridge {
   constructor(base='http://127.0.0.1:8000', tokenPath=path.join(ROOT,'data/api-token')) {
@@ -142,6 +152,8 @@ class PilotSupervisor {
     this.control=fs.existsSync(this.controlPath)?JSON.parse(fs.readFileSync(this.controlPath,'utf8')):{schema:1,enabled:false,identity:this.options.identity,world:this.options.world};
     if(this.control.schema!==1 || typeof this.control.enabled!=='boolean') throw Error('Invalid pilot control record; explicit operator review required');
     if (this.control.identity!==this.options.identity || this.control.world!==this.options.world) throw Error('Pilot control belongs to another scope');
+    this.control.risk=this.control.risk===undefined?
+      {...riskPolicy.DEFAULTS,...(this.options.fixture?{enabled:false,profile:'conservative'}:{})}:riskRequest(this.control.risk);
     this.bot=null;this.life=null;this.store=null;this.motor=null;this.ready=false;this.connecting=false;this.busy=false;
     this.generation=0;this.lastHealthAt=0;this.lastWorldAt=0;this.lastSaveAt=0;this.lastActivityAt=0;this.closing=false;
     this.health=null;this.world=null;this.inspector=null;this.reason='Stopped; explicitly enable the pilot';
@@ -149,6 +161,13 @@ class PilotSupervisor {
     this.session=randomUUID();this.events=[];this.server=null;this.timers=[];this.pendingSince=0;
   }
   persistControl() { atomicJson(this.controlPath,this.control); }
+  configureRisk(payload) {
+    const before=this.control.risk,next=riskRequest(payload,before);
+    this.control.risk=next;
+    try{this.persistControl();}catch(error){this.control.risk=before;throw error;}
+    this.event('combat_risk_changed',{settings:next});
+    return {settings:clone(next),assessment:this.bot?riskPolicy.report(this.bot):null};
+  }
   event(kind,details={}) {
     const entry={at:new Date().toISOString(),kind,...details};
     this.events.push(entry);this.events=this.events.slice(-60);
@@ -207,6 +226,7 @@ class PilotSupervisor {
       require('../controller/resource_space').attach(bot);
       require('../controller/enderman_gaze').attach(bot);
       require('./neutral_spiders.cjs').attach(bot);
+      riskPolicy.attach(bot,{settings:()=>this.control.risk});
       bot.labOxygen=20;
       bot._client.on('entity_metadata',packet=>{bot.labOxygen=require('../controller/air').ownOxygen(packet,bot.entity?.id,bot.labOxygen);});
       const permissions={...require('../config/permissions.json'),attack:true,break_blocks:true,place_blocks:true,inventory:true,server_commands:false};
@@ -364,7 +384,8 @@ class PilotSupervisor {
       life,state:state || null,events:this.events.slice(-20),state_directory:this.directory,
       spider_observations:this.bot?require('./neutral_spiders.cjs').report(this.bot,
         this.life?.teacher?.wilderness?.burrow?.feet?new Vec3(...this.life.teacher.wilderness.burrow.feet):this.bot.entity?.position):[],
-      production:this.health?{ready:this.health.server.ready,bots:this.health.server.bots_online,ram_percent:this.health.ram_percent,phase:this.health.world_learning?.phase}:null};
+      production:this.health?{ready:this.health.server.ready,bots:this.health.server.bots_online,ram_percent:this.health.ram_percent,phase:this.health.world_learning?.phase}:null,
+      risk:{settings:clone(this.control.risk),assessment:this.bot?riskPolicy.report(this.bot):null}};
   }
   listen(port=8100) {
     this.server=http.createServer(async(req,res)=>{
@@ -374,6 +395,10 @@ class PilotSupervisor {
       try {
         if(req.method==='GET' && url.pathname==='/') {res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(__dirname,'dashboard.html')));return;}
         if(req.method==='GET' && url.pathname==='/status') {res.setHeader('Content-Type','application/json');res.end(JSON.stringify(this.status()));return;}
+        if(req.method==='POST' && url.pathname==='/risk') {
+          const value=this.configureRisk(await cameraBody(req,'Combat risk'));
+          res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));return;
+        }
         if(req.method==='POST' && ['/control/start','/control/stop'].includes(url.pathname)) {
           req.resume();const value=url.pathname.endsWith('/start')?await this.start():await this.stop();
           res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));return;
@@ -418,5 +443,5 @@ async function main() {
   process.once('SIGINT',quit);process.once('SIGTERM',quit);
   console.log('Persistent pilot controls: http://127.0.0.1:8100 (explicit enablement required on first use)');
 }
-module.exports={PilotSupervisor,HttpBridge,validateOptions,validRequest,cameraRequest,cameraWatchHeight,atomicJson,inventory,playerUUID,DAY};
+module.exports={PilotSupervisor,HttpBridge,validateOptions,validRequest,cameraRequest,cameraWatchHeight,riskRequest,atomicJson,inventory,playerUUID,DAY};
 if(require.main===module)main().catch(e=>{console.error(e.stack||e.message);process.exitCode=1;});
