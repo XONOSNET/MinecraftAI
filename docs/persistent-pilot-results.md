@@ -707,3 +707,20 @@ node --test tests/*.test.js
 ```
 
 Use a new output directory for a later reproduction.
+
+Commit `1e03e9f` was pushed and applied by reloading only the HomeAI01 Node
+supervisor and saving `profile: aggressive` through the pilot controls. Its
+world/player scope and wood threshold were retained. The reload report
+`logs/pilot-night-aggression-rollout.json` verifies unchanged Paper PID 132876,
+unchanged main controller, four fresh production bots and continuing automatic
+learning in round 600. Production bots still run cached controller
+`a7977a56e420af58`; the new opt-in shared source fingerprint is
+`dea3ee05750d842f` and requires the normal protected fresh comparison if a later
+production rollout is requested. No production weights were trained or redirected.
+
+The short live follow-through confirms the enabled profile and ongoing actual
+observations. It also reports unchecked approach/withdrawal terrain and cover
+seeking around y53–54 near world spawn. Those physical guards were preserved;
+this observation is not proof of successful natural combat or home progress.
+See `logs/pilot-night-aggressive-live-followthrough.json`. No live healing,
+items, teleport or synthetic completion was supplied.
