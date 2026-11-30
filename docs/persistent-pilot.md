@@ -240,6 +240,14 @@ outcomes, incomplete attempts and limitations.
 The fixture reports supplied setup, actual block/inventory/bed evidence, every
 scenario and cleanup separately. An interrupted or failed run is not a pass.
 
+Burrow memory includes verified shell and reserved closed-pocket records.
+Reconnecting rechecks the live enclosure; legacy records can reconstruct one
+physically closed dry pocket only with confirmed roof, lip, floor, body stance
+and complete supporting shell. This preserves the real exit materials instead
+of trying to patch a deliberately mined, still-enclosed pocket. Identical
+failed burrow operations retry at most once per two seconds while observations
+remain unchanged; immediate air escape and changed danger retain priority.
+
 For the continuing demonstration, the read-only bounded observer is:
 
 ```powershell

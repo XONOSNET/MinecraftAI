@@ -44,6 +44,24 @@ function localBurrow(b, s) {
     p.y>=y-3&&p.y<=y+(s.stage==='approach'?3:.5);
 }
 
+function revalidateLegacyBurrow(b,s) {
+  if(s.shellVerified!==undefined||s.stage!=='hidden'||!s.feet.every(Number.isInteger))return;
+  const feet=new Vec3(...s.feet),cap=new Vec3(...s.cap),lip=new Vec3(...s.lip),p=b.entity.position;
+  if(!cap.equals(feet)||lip.y!==feet.y||Math.abs(lip.x-feet.x)+Math.abs(lip.z-feet.z)!==1||
+    !burrow.cover(b.blockAt(cap),s.cap_name)||!burrow.cover(b.blockAt(lip),s.lip_name)||
+    !require('../controller/burrow_repair').stable(b)||
+    Math.abs(p.y-feet.y+2)>.1||Math.abs(p.x-feet.x-.5)>.3||Math.abs(p.z-feet.z-.5)>.3||
+    ![0,1].every(y=>burrow.openCell(b.blockAt(feet.offset(0,y-2,0)))))return;
+  const problem=burrow.shellProblem(b,feet,s);
+  if(!problem){s.shellVerified=true;return;}
+  // Older saves omitted the mined pocket as well as shell verification. Only
+  // reconstruct one closed pocket whose dry exterior and full shell verify now.
+  const pocket=new Vec3(...problem.position);
+  if(!problem.patchable||!burrow.safeNotch(b,feet,pocket)||
+    !burrow.walls(b,feet,{...s,repairNotch:pocket.toArray()}))return;
+  s.repairNotch=pocket.toArray();s.shellVerified=true;
+}
+
 function physicalHome(b, plot, intended=[]) {
   if (!plot) return {known:false, loaded:false, usable:false, missing:[], matched:0, bed:false};
   const t = {plot, milestones:['hut',...intended], campPlots:[]};
@@ -116,6 +134,7 @@ function freshTeacher(b, frame, saved={}, now=Date.now()) {
   const oldBurrow=saved.construction?.burrow;
   if(localBurrow(b,oldBurrow)) {
     t.wilderness.burrow={...plain(oldBurrow),at:now,progressAt:now};
+    revalidateLegacyBurrow(b,t.wilderness.burrow);
     t.phase='night_burrow';
   } else if(oldBurrow) {
     t.pilotDiscardedBurrow={stage:oldBurrow.stage,feet:oldBurrow.feet,
@@ -141,8 +160,27 @@ function trackedMine(m) {
 }
 function trackedBurrow(s) {
   if(!s)return null;
-  const keys=['feet','cap','lip','stage','resume','cap_name','lip_name','reason','shellRepairs','workspace','pilotBootstrap'];
+  const keys=['feet','cap','lip','stage','resume','cap_name','lip_name','reason','shellVerified','shellRepairs',
+    'repairNotch','exitNotch','coverNotches','workspace','furnacePocket','pilotBootstrap'];
   return Object.fromEntries(keys.filter(k=>s[k]!==undefined).map(k=>[k,plain(s[k])]));
+}
+
+function burrowFailureSignature(b,s) {
+  try {
+    const feet=new Vec3(...s.feet),cells=[];
+    // Include the closed-pocket exterior as well as the shaft shell. A changed
+    // block, footing, supply or encounter must bypass this brief retry delay.
+    for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)for(let y=-4;y<=2;y++) {
+      const block=b.blockAt(feet.offset(x,y,z));
+      cells.push([block?.name||null,block?.boundingBox||null,!!block?.getProperties?.().waterlogged]);
+    }
+    return JSON.stringify([trackedBurrow(s),point(b.entity.position),b.entity.velocity?.toArray?.(),
+      b.entity.onGround,!!b.entity.isInWater,!!b.entity.isInLava,b.health,b.food,b.isSleeping,
+      Number.isFinite(b.time?.timeOfDay)?b.time.timeOfDay<12000:null,actualItems(b),cells,
+      shelter.threats(b).map(e=>e.id),Object.values(b.entities||{})
+        .filter(e=>e.isValid!==false&&e.position?.distanceTo(feet.offset(.5,0,.5))<24)
+        .map(e=>[e.id,e.name,point(e.position)])]);
+  } catch {return null;}
 }
 
 class PilotLife {
@@ -590,6 +628,13 @@ class PilotLife {
     if(now<(this.spawnReadyAt||0)){this.motor.pause();this.message='Waiting for post-respawn chunks and footing';return this.status();}
     try {
       if(require('../controller/air_escape').tick(t,b,this.motor,this.frame)){this.lastMode='survival';this.message=t.message;return this.status();}
+      if(t.wilderness.burrow)revalidateLegacyBurrow(b,t.wilderness.burrow);
+      const failure=this.burrowFailure;
+      if(failure&&failure.burrow===t.wilderness.burrow&&now<failure.until&&
+        failure.signature===burrowFailureSignature(b,failure.burrow)) {
+        this.motor.pause();return this.status();
+      }
+      this.burrowFailure=null;
       if(!t.plot) {
         await this.survey(generation);if(generation!==this.generation||!t.plot)return this.status();
       }
@@ -706,6 +751,8 @@ class PilotLife {
       this.motor.pause();
       if(generation!==this.generation||error.code==='PILOT_LIFE_CHANGED')return this.status();
       burrow.captureFailure(t,b,error);this.defer(this.currentGoal,error.message);this.save(true);
+      const s=t.wilderness.burrow,signature=s&&burrowFailureSignature(b,s);
+      if(signature)this.burrowFailure={burrow:s,signature,until:this.clock()+2000};
     }
     return this.status();
   }

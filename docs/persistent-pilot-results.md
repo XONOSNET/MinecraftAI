@@ -594,3 +594,48 @@ at approximately [19.51, 62, -58.53]. The reported open supporting shell at
 [20, 62, -59] blocks recovery before an exposure/attack decision. That physical
 guard was preserved. No live resources, healing, teleport or artificial enemy
 were supplied, and no improved completion or survival result is claimed.
+
+## Burrow reconnect repair, 2026-11-30
+
+The repeated refusal was a persistence defect: `trackedBurrow` omitted
+`shellVerified` and the reserved side-pocket records. The saved HomeAI01 body
+was [19.51, 62, -58.53], with feet/cap [19, 64, -59] and lip [19, 64, -58].
+The reported breach [20, 62, -59] was actually a capped, dry side pocket with
+intact exterior, floor and ceiling. Lost provenance made the normal shell
+validator reject it, while repair required the omitted verification flag.
+The pilot retried that same refusal at its 200 ms decision cadence; the
+pre-fix snapshot records 167,248 deferred survival attempts.
+
+Saves now preserve shell verification, exit/repair/cover notches and workstation
+pockets. Legacy records may regain verification only while local and grounded,
+with confirmed covers, body clearance and a complete dry supporting shell;
+one geometrically closed pocket can be reconstructed. Unknown blocks, exposed
+exterior, flooding, another gap or missing cover refuse that migration.
+Late-arriving chunks are rechecked. An identical failed burrow operation gets
+a maximum two-second retry delay, with no repeated defer/save writes during
+that delay. Health, supplies, local terrain or nearby encounter changes retry
+immediately; air escape always runs first.
+
+Code checks: **999 JavaScript tests passed**. The full Python suite passed
+**632 tests**, followed by **3 additional population-operation tests** after
+that script was completed. Relevant focused pilot checks passed 68 tests.
+
+Two private Paper blocks completed with all three checks passing and verified
+process, port and world cleanup. V1 used a mirrored lip orientation and remains
+separate at `logs/pilot-burrow-reconnect-native-v1/`. V2 used the actual recorded
+lip at [19, 64, -58], preserved one carried dirt through geometric adoption and
+an actual disconnect/rejoin plus durable-store reopen, then used ordinary
+`PilotLife.tick()` to reclaim covers, climb out, resume `gather` and acquire a
+native oak log. Exact timings and source fingerprints are in
+`logs/pilot-burrow-reconnect-native-v2/owner-report.json`. Fixture health, food,
+terrain, one dirt, bone, arrow and nearby tree were explicitly supplied setup;
+this is controller recovery evidence, not autonomous acquisition from a
+natural spawn or learned improvement. Production received no setup items,
+teleport, healing or synthetic lesson credit.
+
+```powershell
+node --test tests/persistent-burrow-resume.test.js
+.venv/Scripts/python.exe -m scripts.verify_pilot_burrow_reconnect --run --duration 240 --output logs/pilot-burrow-reconnect-native-v2
+```
+
+Use a new evidence directory for another attempt; do not overwrite these runs.
