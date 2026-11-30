@@ -1,4 +1,5 @@
 import json
+from lab.config import AGENT_COUNT
 from lab.realistic import REALISTIC_STAGES, spec
 from lab.curriculum import STAGES, STAGES_V9, Curriculum
 from lab.tasks import reset_commands, task_success
@@ -10,7 +11,8 @@ def test_twenty_realistic_courses_are_safe_bounded_and_progressive():
     assert len({s['id'] for s in STAGES})==len(STAGES)
     for stage in REALISTIC_STAGES:
         for seed in (1,123,789):
-            task=spec(stage,seed,7,True)
+            index=AGENT_COUNT-1
+            task=spec(stage,seed,index,True)
             assert len(task['waypoints'])>=4
             for p in [task['start'],*task['waypoints']]:
                 assert task['bounds'][0]<p[0]<task['bounds'][1] and task['bounds'][2]<p[2]<task['bounds'][3]
@@ -18,8 +20,8 @@ def test_twenty_realistic_courses_are_safe_bounded_and_progressive():
             for b in task['terrain_blocks']:
                 assert all(b[i]<=b[i+3] for i in range(3)),b
                 assert (b[3]-b[0]+1)*(b[4]-b[1]+1)*(b[5]-b[2]+1)<=32768
-            assert spec(stage,seed,7,False)['center']==320
-            assert any('fill ' in c for c in reset_commands(task,'LabAI7'))
+            assert spec(stage,seed,index,False)['center']==320
+            assert any('fill ' in c for c in reset_commands(task,f'LabAI{index}'))
     assert sum(bool(s['features'].get('houses')) for s in REALISTIC_STAGES)>=6
     assert sum(bool(s['features'].get('lava')) for s in REALISTIC_STAGES)>=5
     assert sum(bool(s['features'].get('gaps')) for s in REALISTIC_STAGES)>=4

@@ -94,7 +94,7 @@ test('risk controls persist independently of an intentional pilot stop and rejec
  assert.equal(s.control.enabled,false);
  const restored=new PilotSupervisor({directory:path.join(dir,'state'),logs:path.join(dir,'logs'),bridge:s.bridge});
  assert.deepEqual(restored.control.risk,s.control.risk);assert.equal(restored.control.enabled,false);await restored.close();
- for(const value of [null,[],{enabled:'false'},{enabled:1},{profile:'aggressive'},{valuableLogs:0},{valuableLogs:65},{valuableLogs:4.5},{command:'op'}])
+ for(const value of [null,[],{enabled:'false'},{enabled:1},{profile:'unknown'},{valuableLogs:0},{valuableLogs:65},{valuableLogs:4.5},{command:'op'}])
   assert.throws(()=>riskRequest(value));
 });
 

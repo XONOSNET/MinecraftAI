@@ -56,7 +56,12 @@ async function tick(t,b,motor,state,api,scan){
  const keepRange=creeper&&distance<3.2&&sensed.cooldown>0;
  const aligned=Math.abs(sensed.angle)<=.22;
  const guard=rangedGuard(style,aligned,distance,sensed);
- const teacher=mustBack?(aligned?3:sensed.angle>0?1:2):keepRange?4:guard??combat.teacher(sensed,task);
+ // The native strike helper re-aims and rechecks reach/sight/cooldown. A
+ // disposable aggressive pilot need not finish a slow turn before requesting
+ // that checked swing against an already close nonexplosive target.
+ const closeStrike=readiness?.pilotRisk&&risk.risk?.profile==='aggressive'&&!creeper&&
+  sensed.gear.ready&&sensed.sight&&distance<=2.7&&sensed.cooldown===0;
+ const teacher=mustBack?(aligned?3:sensed.angle>0?1:2):keepRange?4:closeStrike?6:guard??combat.teacher(sensed,task);
  const reply=await api('/step',{agent:b.username,run:state.run,world_skill:'combat',obs,teacher,reward:0,position:[p.x,p.y,p.z],health:b.health,food:b.food,hits:rays.hits,perception_ms:0,steps:0,goal:[enemy.position.x,enemy.position.y,enemy.position.z],task:'combat',metrics:{...sensed.metrics,engagement_style:style||'close_defense'}});
  // The disposable-inventory pilot explicitly accepts combat loss. Recheck its
  // actual carried value and footing after the proposal before that exception.

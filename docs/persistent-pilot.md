@@ -171,7 +171,30 @@ HomeAI01 defaults to **Bold when carrying little**. It may defend itself with
 basic tools, its actual held item or fists, including at low health or hunger,
 and continue checked work at night when no threat is visible. Death and item
 loss remain real. This is an explicit controller tradeoff, not neural learning.
-The eight production training bots retain their existing risk policy.
+The production training bots retain their existing risk policy.
+
+The separately selectable **Aggressive, including nights** profile accepts
+greater exposure when carried stakes are low. It continues work around distant
+observed threats, approaches supported monsters within 12 blocks with basic
+tools or fists, and tolerates up to three supported nearby monsters, including
+mixed melee/ranged groups. Combat still needs checked approach and withdrawal
+terrain, native reach/sight/cooldown and actual equipment. No extra hit range,
+health, inventory or damage resistance is granted.
+
+For an already close nonexplosive target, aggressive mode requests a ready
+native swing before finishing a slow turn. The normal helper then aims at the
+target and rechecks sight, reach, cooldown, ownership and actual equipment.
+This is an explicit controller response; it does not change model weights.
+
+That profile can leave a verified burrow at night while ordinary observed mobs
+are at least six blocks away. Creepers require eight blocks of clearance
+(twelve for a charged or fusing creeper); unsupported threats require twelve.
+Closer supported nonexplosive encounters can be accepted as fights. A nearby
+creeper still blocks opening the roof. Actual shell, covers, materials, water,
+headroom and landing checks remain mandatory. A separate legacy low-health
+archer trigger no longer starts another burrow after this explicit profile
+has authorized work. A usable home also no longer forces a low-stakes resident
+into a night watch while this profile authorizes work.
 
 Carried progress changes that decision immediately. The default protected wood
 load is 16 logs (or 64 planks); armor, mined metals, advanced or enchanted tools,
@@ -181,7 +204,7 @@ current assessment and lets the operator choose Conservative or adjust the wood
 threshold from 4 to 64 logs. Apply changes without restarting or starting a
 paused pilot. Settings are atomically stored in
 `data/persistent-pilot/control.json`; loopback `POST /risk` accepts
-`enabled`, `profile` (`adaptive` or `conservative`) and `valuableLogs`.
+`enabled`, `profile` (`aggressive`, `adaptive` or `conservative`) and `valuableLogs`.
 
 Aggression still requires observed enemies, supported combat mechanics, loaded
 dry footing and checked approach/withdrawal terrain. Groups, unsupported mobs,

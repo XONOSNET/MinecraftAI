@@ -11,6 +11,7 @@ from scripts import pilot_fixture_host as fixture
 
 @pytest.fixture
 def health(monkeypatch):
+    monkeypatch.setattr(fixture, 'AGENT_COUNT', 8)
     sample = dict(server=dict(pid=123, ready=True, busy=False, desired_running=True,
                               error=None, bots_online=8), stopped=False, ram_percent=82,
                   performance=dict(persistence=dict(error=None, pending=0)),
@@ -31,6 +32,16 @@ def test_capacity_is_separate_initial_and_ongoing_budget(health):
     health['ram_percent'] = 89
     with pytest.raises(RuntimeError, match='memory veto'):
         fixture.production_health()
+
+
+def test_exact_roster_guard_tracks_configured_population_without_accepting_missing_bots(health, monkeypatch):
+    monkeypatch.setattr(fixture, 'AGENT_COUNT', 4)
+    health['server']['bots_online'] = 4
+    assert fixture.production_health(initial=True)['server']['bots_online'] == 4
+    for count in (0, 3, 5, 8):
+        health['server']['bots_online'] = count
+        with pytest.raises(RuntimeError, match='lifecycle veto'):
+            fixture.production_health()
 
 
 def test_five_gib_available_required_even_when_percentage_passes(health, monkeypatch):

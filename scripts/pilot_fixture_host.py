@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from lab.pilot_gateway import FIXTURE_WORLD, PilotBroker, build_command
 from lab.minecraft_status import query_status
+from lab.config import AGENT_COUNT
 
 GAME_PORT = 25571
 BROKER_PORT = 8102
@@ -58,7 +59,7 @@ def production_health(expected_pid=None, initial=False):
         sample = json.load(response)
     server = sample['server']
     if (not server['ready'] or server['busy'] or not server['desired_running'] or server['error'] or
-            server['bots_online'] != 8 or sample['stopped'] or sample['performance']['persistence']['error']):
+            server['bots_online'] != AGENT_COUNT or sample['stopped'] or sample['performance']['persistence']['error']):
         raise RuntimeError('Production lifecycle veto: ' + json.dumps(sample))
     # 512 MiB capped heap plus native/Node overhead fits below the continuing
     # 89% stop gate. Also require five GiB actually available on every preflight.

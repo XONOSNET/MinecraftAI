@@ -655,3 +655,55 @@ Thus the old stationary serialization failure is resolved in the live world,
 but useful natural harvesting and sustained survival are still unproven.
 Taking cover from observed monsters remains distinct from the repaired failure.
 Evidence is `logs/pilot-burrow-live-followthrough.json`.
+
+## Stronger night aggression, 2026-11-30
+
+The operator requested more aggression at night. The previous adaptive profile
+still refused distant ranged threats and mixed groups, and a separate legacy
+low-health archer trigger could dig another burrow even after a work decision.
+The explicit `aggressive` profile now permits low-stakes night work around
+distant observed mobs, checked pursuit within 12 blocks and up to three nearby
+supported monsters. It preserves valuable-load protection, normal movement and
+native combat checks, and refuses opening a roof toward a nearby creeper.
+The legacy re-burrow trigger and forced home night watch honor the new profile.
+Adaptive remains the default for other saved controls; production bots have no
+pilot hook and retain their existing behavior.
+
+The first private attempt, `logs/pilot-night-aggression-native-v1/`, is a failed
+run: its departure check found tick 18002 instead of assigned 18000, and the
+original close fight spent its proposals turning rather than swinging. Setup
+now freezes and confirms the clock after disabling its daylight cycle. A
+focused regression supported a pilot-only close-strike proposal: for an already
+reachable nonexplosive target the native helper can re-aim before striking.
+No native reach, sight, equipment or cooldown check was removed.
+
+V2 passed departure and recorded zombie health falling to zero during checked
+swings, but failed its request-accounting requirement: an early `bot.attack`
+wrapper was overwritten during plugin injection. It remains a failed verifier
+attempt. The final recorder observes actual outgoing attack packets after
+injection. V3 passed both cases: the resident physically left checked cover at
+night despite a distant observed skeleton and resumed lesson movement; then an
+empty-handed resident accepted the five-block zombie approach and requested a
+native attack, with zombie health confirmed **20 → 19.06**. The observed window
+had **zero player damage and zero deaths**. This is a short functional check,
+not a full fight, benchmark, learned improvement or survival guarantee.
+
+All three private attempts verified JVM, port and disposable-world cleanup.
+Only the fixture received supplied geometry, time, monsters, health and items.
+The skeleton was explicitly stationary for the exposure check; the zombie was
+released to ordinary AI before fighting. Source hashes, setup and traces remain
+local under `logs/pilot-night-aggression-native-v3/owner-report.json`.
+
+Validation: **1,018 JavaScript tests** and **636 Python tests** passed. The
+Python course tests now use the configured last active bot rather than an
+inactive hardcoded LabAI7. The fixture lifecycle guard also requires exactly
+the configured population (currently four); missing or extra bots still veto
+launch, and all memory, restore, persistence and shutdown checks remain.
+
+```powershell
+node --test tests/*.test.js
+.venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/python.exe -m scripts.verify_pilot_aggression --run --duration 240 --output logs/pilot-night-aggression-native-v3
+```
+
+Use a new output directory for a later reproduction.

@@ -104,9 +104,9 @@ function riskRequest(value,previous=riskPolicy.DEFAULTS){
   if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['enabled','profile','valuableLogs'].includes(k)))
     throw Error('Choose valid combat risk settings');
   const result={...previous,...value};
-  if(typeof result.enabled!=='boolean'||!['adaptive','conservative'].includes(result.profile)||
+  if(typeof result.enabled!=='boolean'||!['aggressive','adaptive','conservative'].includes(result.profile)||
     !Number.isInteger(result.valuableLogs)||result.valuableLogs<4||result.valuableLogs>64)
-    throw Error('Choose adaptive or conservative combat and a wood reserve between 4 and 64 logs');
+    throw Error('Choose aggressive, adaptive or conservative combat and a wood reserve between 4 and 64 logs');
   return result;
 }
 class HttpBridge {

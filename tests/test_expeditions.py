@@ -1,21 +1,23 @@
 from lab.expeditions import EXPEDITION_STAGES,spec
 from lab.curriculum import STAGES
 from lab.tasks import reset_commands,task_success
+from lab.config import AGENT_COUNT
 
 def test_fifty_expeditions_are_bounded_and_fill_commands_fit():
     assert len(EXPEDITION_STAGES)==50 and len(STAGES)==150
     assert len({s['id'] for s in STAGES})==len(STAGES)
     for stage in EXPEDITION_STAGES:
-        t=spec(stage,123,7,True)
+        index=AGENT_COUNT-1
+        t=spec(stage,123,index,True)
         assert t['goal']!=t['start'] and len(t['waypoints'])>0
         for p in [t['start'],*t['waypoints']]:
             assert t['bounds'][0]<p[0]<t['bounds'][1] and t['bounds'][2]<p[2]<t['bounds'][3]
             assert t['y_min']<p[1]<t['y_max']
-        for cmd in reset_commands(t,'LabAI7'):
+        for cmd in reset_commands(t,f'LabAI{index}'):
             if cmd.startswith('fill '):
                 a=list(map(int,cmd.split()[1:7]));assert all(a[i]<=a[i+3] for i in range(3))
                 assert (a[3]-a[0]+1)*(a[4]-a[1]+1)*(a[5]-a[2]+1)<=32768
-        assert spec(stage,123,7,True)['center']-spec(stage,123,7,False)['center']==160
+        assert spec(stage,123,index,True)['center']-spec(stage,123,index,False)['center']==160
 
 def test_success_requires_real_height_checkpoints_and_water_experience():
     t=spec(EXPEDITION_STAGES[25],123,0,True)

@@ -49,6 +49,21 @@ function quiet(ctx) {
   ctx.mock.method(firstNight,'interrupt',async()=>false);
 }
 
+test('an aggressive disposable resident can replenish food from its home at night while adaptive still watches',async ctx=>{
+ for(const profile of ['adaptive','aggressive'])await ctx.test(profile,async child=>{
+  const f=fixture(child);quiet(child);
+  f.items={oak_planks:4,wooden_axe:1,wooden_pickaxe:1,cooked_beef:1};
+  f.b.time.timeOfDay=18000;f.engine.inspectStorage=async()=>false;
+  child.mock.method(shelter,'danger',()=>true);
+  child.mock.method(shelter,'assess',()=>({mode:'work',risk:{enabled:true,profile,expendable:true}}));
+  let watches=0,work=0;f.engine.watch=async()=>{watches++;};
+  f.engine.teacher.tick=async()=>{work++;};
+  await f.engine.tick();
+  assert.equal(f.engine.currentGoal,profile==='aggressive'?'food':'shelter_watch');
+  assert.equal(watches,profile==='aggressive'?0:1);assert.equal(work,profile==='aggressive'?1:0);
+ });
+});
+
 const basic={alive:true,danger:false,recovering:false,hasPlot:true,established:true,home:{usable:true,missing:[],bed:true},
   meals:8,axe:true,pickaxe:true,bedVerified:true,wood:32,night:false,backoff:{},now:1000};
 test('continuing priorities keep immediate survival, physical recovery and safe night cover ahead of useful work',()=>{

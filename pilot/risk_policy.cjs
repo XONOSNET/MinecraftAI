@@ -23,9 +23,9 @@ const samePlot=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y&&a.z===b.z;
 function settings(value={}){
  const object=!!value&&typeof value==='object'&&!Array.isArray(value);
  const valid=object&&(value.enabled===undefined||typeof value.enabled==='boolean')&&
-  (value.profile===undefined||['adaptive','conservative'].includes(value.profile))&&
+  (value.profile===undefined||['adaptive','aggressive','conservative'].includes(value.profile))&&
   (value.valuableLogs===undefined||Number.isInteger(value.valuableLogs)&&value.valuableLogs>=4&&value.valuableLogs<=64);
- return {enabled:valid&&value.enabled!==false,profile:valid&&value.profile!=='conservative'?'adaptive':'conservative',
+ return {enabled:valid&&value.enabled!==false,profile:valid?(value.profile||'adaptive'):'conservative',
   valuableLogs:valid&&value.valuableLogs!==undefined?value.valuableLogs:16};
 }
 
@@ -82,6 +82,7 @@ function inventoryValue(items=[],slots=[],options={}){
 function decide(observation,options={}){
  const config=settings(options),o=observation;
  if(!config.enabled||config.profile==='conservative')return null;
+ const aggressive=config.profile==='aggressive';
  const value=o.inventory||{stakes:'valuable',expendable:false,value:0,reasons:['unknown inventory']};
  const risk={enabled:true,profile:config.profile,stakes:value.stakes,expendable:value.expendable===true,
   value:value.value,inventory:value,exit_only:!!o.exitOnly};
@@ -96,15 +97,27 @@ function decide(observation,options={}){
   if(o.threatCount>0&&o.base?.engagement?.ready!==true)return answer('cover','Protecting '+value.reasons.join(', ')+'; using checked cover');
   return retain();
  }
+ if(aggressive&&(!o.insideBounds||!o.knownTime))return answer('cover','The risk-taking time or world bounds are not verified');
+ if(aggressive&&o.exitOnly){
+  if(!o.knownTime||!o.insideBounds)return answer('cover','The departure time or world bounds are not verified');
+  if(o.exitCloseCreeper)return answer('cover','Keeping the burrow closed while a creeper blocks the exit');
+  if(o.exitCloseUnsupported)return answer('cover','A nearby unsupported threat blocks the departure');
+  // Exposure is a choice, not an attack request. The burrow helper still owns
+  // the shell, cap, real dirt, headroom and landing checks during departure.
+  if(o.exitClear===true)return answer('work','Little carried to lose; leaving cover while the visible threats are farther away');
+ }
  if(!o.enemy){
-  if(o.visibleCount>0)return retain();
+  if(o.visibleCount>0&&!aggressive)return retain();
   if(o.night&&!o.knownTime)return answer('cover','Time is unknown; retaining the normal shelter checks');
-  return answer('work',o.night?'Little carried to lose and no visible threat; continuing checked night work':'Little carried to lose; continuing useful work');
+  return answer('work',aggressive&&o.visibleCount>0?'Little carried to lose; continuing work while observed threats are distant':
+   o.night?'Little carried to lose and no visible threat; continuing checked night work':'Little carried to lose; continuing useful work');
  }
  if(o.deferred)return answer('cover','The last combat attempt stalled; using the existing bounded reassessment');
  if(!o.insideBounds)return answer('cover','The visible encounter is outside checked world bounds');
  if(o.unsupported)return answer('cover','This nearby threat is outside the supported combat mechanics');
- if(o.mixedRanged||o.threatCount>(o.hasWeapon&&o.allMelee?2:1))return answer('cover','Too many nearby threats for this carried kit; repositioning or taking cover');
+ if(aggressive?(o.threatCount>3||o.hasCreeper&&o.threatCount>1):
+    (o.mixedRanged||o.threatCount>(o.hasWeapon&&o.allMelee?2:1)))
+  return answer('cover','Too many nearby threats for this carried kit; repositioning or taking cover');
  if(!o.exitOnly&&(!o.approach||!o.withdraw||!o.sameHeight))return answer('cover','The approach or withdrawal terrain is not safely checked');
  const style=o.enemy.name==='creeper'?'creeper':RANGED.has(o.enemy.name)?'ranged':'melee';
  if(style==='creeper'){
@@ -113,9 +126,9 @@ function decide(observation,options={}){
   if(o.exitOnly)return answer('cover','Keeping the burrow closed while a creeper blocks the exit');
   if(!o.hasWeapon||o.charged||o.nearHome||o.cave||o.distance>4.5)return answer('cover','Keeping explosive combat away from homes and unsupported loadouts');
  }else if(style==='ranged'){
-  const reach=o.hasWeapon?(o.shield?9:6):3;
+  const reach=aggressive?12:o.hasWeapon?(o.shield?9:6):3;
   if(o.distance>reach)return answer('cover','The ranged attacker is beyond this kit’s checked engagement distance');
- }else if(o.distance>(o.hasWeapon?8:4.5))return answer('cover','The attacker is beyond the bounded close-combat approach');
+ }else if(o.distance>(aggressive?12:o.hasWeapon?8:4.5))return answer('cover','The attacker is beyond the bounded close-combat approach');
  return answer('fight','Little carried to lose; '+(o.hasWeapon?'using the carried weapon':'defending with the actual held item or fists')+' against '+o.enemy.name,
   {enemy:o.enemy,ready:true,style,weapon:o.weapon,unarmed:!o.hasWeapon,shield:!!o.shield,pilotRisk:true,
    expendable:true,withdraw:style==='creeper'&&!!o.fuse});
@@ -138,7 +151,15 @@ function observe(b,context,options,now){
  const slots=b.inventory.slots||[],shield=slots[45]?.name==='shield'&&durable(slots[45]);
  const calm=e=>{try{return e.name==='spider'&&b.labPersistentCalmSpider?.(e)===true;}catch{return false;}};
  const visible=context.visible.filter(e=>e?.isValid!==false&&point(e.position)&&!calm(e));
- const enemies=visible.filter(e=>p.distanceTo(e.position)<(RANGED.has(e.name)?18:12)).sort((a,c)=>p.distanceTo(a.position)-p.distanceTo(c.position));
+ const aggressive=options.profile==='aggressive';
+ const dangerousCreeper=e=>e.name==='creeper'&&(readiness.metadata(b,e,'is_powered')===true||readiness.fuse(b,e));
+ const exitLimit=e=>e.name==='creeper'?(dangerousCreeper(e)?12:8):MELEE.has(e.name)||RANGED.has(e.name)?6:12;
+ const enemies=visible.filter(e=>{
+  const distance=p.distanceTo(e.position);
+  if(!aggressive)return distance<(RANGED.has(e.name)?18:12);
+  if(e.name==='creeper')return distance<(dangerousCreeper(e)?12:8);
+  return MELEE.has(e.name)||RANGED.has(e.name)?distance<=12:distance<12;
+ }).sort((a,c)=>p.distanceTo(a.position)-p.distanceTo(c.position));
  const enemy=enemies[0],distance=enemy?p.distanceTo(enemy.position):Infinity,exitOnly=context.exitOnly===true;
  const bounds=w.bounds,inside=position=>Array.isArray(bounds)&&bounds.length===4&&bounds.every(Number.isFinite)&&
   position.x>bounds[0]+.5&&position.x<bounds[1]-.5&&position.z>bounds[2]+.5&&position.z<bounds[3]-.5;
@@ -152,7 +173,7 @@ function observe(b,context,options,now){
    if(distance<=2.7)approach=true;
    else{
     const goal=enemy.position.plus(p.minus(enemy.position).scaled(2.25/Math.max(distance,.001))).floored();
-    approach=inside(goal)&&local.canWalk(yaw,.75)===true&&navigation.route(b,[goal.x+.5,goal.y+.1,goal.z+.5],12,512,true,
+    approach=inside(goal)&&local.canWalk(yaw,.75)===true&&navigation.route(b,[goal.x+.5,goal.y+.1,goal.z+.5],aggressive?20:12,aggressive?768:512,true,
      {bounds,reversible:true,forbidden:q=>foreign.some(h=>privatePlotCell(q,h))}).reached===true;
    }
   }
@@ -162,6 +183,10 @@ function observe(b,context,options,now){
   hostiles:w.first_night?.hostiles!==false,alive:b.health>0,footing,activeShelter:!!t.wilderness.burrow,exitOnly,
   night:context.night??(!Number.isFinite(time)||time>=12000),knownTime:Number.isFinite(time)&&time>=0&&time<24000,cave:!!context.cave,
   visibleCount:visible.length,threatCount:enemies.length,enemy,distance,hasWeapon:!!weapon,weapon:weapon||b.heldItem?.name||undefined,shield,
+  hasCreeper:enemies.some(e=>e.name==='creeper'),
+  exitClear:visible.every(e=>p.distanceTo(e.position)>=exitLimit(e)),
+  exitCloseCreeper:visible.some(e=>e.name==='creeper'&&p.distanceTo(e.position)<exitLimit(e)),
+  exitCloseUnsupported:visible.some(e=>!MELEE.has(e.name)&&!RANGED.has(e.name)&&e.name!=='creeper'&&p.distanceTo(e.position)<12),
   insideBounds:inside(p)&&(!enemy||inside(enemy.position))&&!foreign.some(h=>enemy&&privatePlotCell(enemy.position.floored().toArray(),h)),
   deferred:enemy&&(t.wilderness.defenseDeferred?.get(enemy.id)||0)>now,
   unsupported:enemies.some(e=>!MELEE.has(e.name)&&!RANGED.has(e.name)&&e.name!=='creeper'),

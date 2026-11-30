@@ -190,7 +190,7 @@ async function tick(t,b,motor,state,api,scan,tasks){
  if(!s){
   if(!w.first_night?.hostiles||b.isSleeping||b.health<=0)return false;
   const risk=require('./shelter_policy').assess(b,w,t);
-  if(risk.mode==='fight')return false;
+  if(risk.mode==='fight'||risk.mode==='work'&&risk.risk?.profile==='aggressive'&&risk.risk.expendable)return false;
  const enemies=threats(b),need=risk.mode==='cover'||enemies.some(e=>ARCHERS.has(e.name)&&b.health<19||b.health<=16&&e.position.distanceTo(b.entity.position)<10);
   if(!need||require('./refuge_choice').homeReachable(t,b,w))return false;
   if(n.burrowEvading&&exposedThreat(b)){

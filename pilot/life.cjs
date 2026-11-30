@@ -657,7 +657,7 @@ class PilotLife {
       }
       if(this.homeView.torch||count(b,'torch')>=10)t.wilderness.lightingKitReady=true;
       this.progress();
-      const danger=shelter.assess(b,this.frame.world,t).mode!=='work';
+      const exposure=shelter.assess(b,this.frame.world,t),danger=exposure.mode!=='work';
       if(danger||t.wilderness.burrow||SAFETY.has(t.phase)||this.woolBudget?.pending||this.woolBudget?.needsUsefulFallback) {
         this.rememberShelter();
         // A checked, sealed refuge remains a deliberate watch during the short
@@ -683,9 +683,10 @@ class PilotLife {
         (!tool(b,'axe')||!tool(b,'pickaxe')||firstNight.meals(b)<4||wood(b)<16)) {
         if(await this.inspectStorage()){this.progress();this.save();return this.status();}
       }
+      const nightWatch=shelter.danger(b)&&!(exposure.mode==='work'&&exposure.risk?.profile==='aggressive'&&exposure.risk.expendable);
       this.currentGoal=chooseGoal({alive:true,danger:false,recovering:this.recovering,hasPlot:!!t.plot,established:this.established,
         home:this.homeView,meals:firstNight.meals(b),axe:tool(b,'axe'),pickaxe:tool(b,'pickaxe'),
-        bedVerified:!!this.bedProof,wood:wood(b),night:shelter.danger(b),backoff:this.backoff,insideHome:secureInterior(b,t.plot),
+        bedVerified:!!this.bedProof,wood:wood(b),night:nightWatch,backoff:this.backoff,insideHome:secureInterior(b,t.plot),
         needsUsefulFallback:!!this.woolBudget?.needsUsefulFallback,
         pendingWoolRepair:!!this.woolBudget?.pending&&!this.woolBudget?.deferredAt,now}).kind;
       this.currentStatus='working';
