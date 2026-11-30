@@ -639,3 +639,19 @@ node --test tests/persistent-burrow-resume.test.js
 ```
 
 Use a new evidence directory for another attempt; do not overwrite these runs.
+
+The live fix was loaded into only the independently paused pilot supervisor,
+then enabled again after the operator-requested four-bot population restart.
+HomeAI01 retained world/player UUIDs, its actual bone, arrow and one dirt,
+96 deaths and all previous memory. The first live post-reload record at
+`logs/pilot-burrow-first-live-after.json` confirms it rose from y62 to y64 and
+returned to `gather`. No inventory, health or teleport command rescued it.
+
+The separate 90-second live follow-through completed 19 samples and recorded
+18.16 blocks of displacement from its first sample, subsequent checked burrows
+for nearby creepers/skeletons and unchanged repeated-stall count 168,125. Health
+fell from 8.33 to 4.93; no death or acquired log was observed in that window.
+Thus the old stationary serialization failure is resolved in the live world,
+but useful natural harvesting and sustained survival are still unproven.
+Taking cover from observed monsters remains distinct from the repaired failure.
+Evidence is `logs/pilot-burrow-live-followthrough.json`.

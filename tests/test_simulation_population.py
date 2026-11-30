@@ -47,3 +47,9 @@ def test_resume_refuses_a_new_human_pause_or_changed_learning_intent():
     changed = copy.deepcopy(original)
     changed['mode'] = 'teacher'
     assert not protected_pause(changed, 100, options)
+    # The in-memory world stop retains its prior mode until the backend reload.
+    # A later manual mode switch must be caught before saving/stopping Paper.
+    original['mode'] = 'evaluate'
+    assert protected_pause(original, 100, options, 'evaluate')
+    original['mode'] = 'teacher'
+    assert not protected_pause(original, 100, options, 'evaluate')

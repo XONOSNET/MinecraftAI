@@ -32,11 +32,11 @@ def fresh(snapshot):
             and 0 <= now - value.get('last_seen', 0) < 10}
 
 
-def protected_pause(snapshot, phase_at, options):
+def protected_pause(snapshot, phase_at, options, mode='paused'):
     learning, server = snapshot['world_learning'], snapshot['server']
     return (learning['phase'] == 'paused' and learning['phase_at'] == phase_at
             and not learning['enabled'] and not learning['restore_pending']
-            and learning['options'] == options and snapshot['mode'] == 'paused'
+            and learning['options'] == options and snapshot['mode'] == mode
             and not snapshot['curriculum']['enabled'] and server['ready']
             and not server['busy'] and server['desired_running'] and not server.get('error'))
 
@@ -129,12 +129,13 @@ def run(count, after_round, minutes, output, protected_now=False):
         else:
             raise TimeoutError('Protected model restoration did not finish; no restart')
         paused_at = learning['phase_at']
+        paused_mode = current['mode']
         model_before = deployment.checkpoints()
         names_before = deployment.identities()
         sample_counts = {row['id']: row['samples'] for row in current['skills']}
         guard()
-        latest = deployment.status()['world_learning']
-        if latest['phase'] != 'paused' or latest['enabled'] or latest['restore_pending'] or latest['phase_at'] != paused_at:
+        paused_snapshot = deployment.status()
+        if not protected_pause(paused_snapshot, paused_at, options, paused_mode):
             raise RuntimeError('Learning intent changed after protected pause')
         with marker.open('x') as stream:
             stream.write(marker_text)
