@@ -19,6 +19,9 @@ class Identities:
             name=secrets.choice(available);used.add(name)
             db.execute('UPDATE agent_identity SET display_name=? WHERE agent=?',(name,agent))
         db.commit()
+    def known_names(self):
+        """Retain inactive identities when a smaller configured roster starts."""
+        return [row[0] for row in self.db.execute('SELECT agent FROM agent_identity ORDER BY agent')]
     def get(self,name):
         row=self.db.execute('SELECT serial,tracked_since,display_name FROM agent_identity WHERE agent=?',(name,)).fetchone()
         if not row:raise ValueError('Unknown agent')

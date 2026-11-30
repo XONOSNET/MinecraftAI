@@ -232,7 +232,7 @@ staging_pad=StagingPad(console)
 world_training=WorldTraining('data/world-training.json',console,'logs/minecraft-console.log',staging=staging_pad,persist=persistence.document,copy_batch_size=configured_copy_batch_size('data/terrain-copy-window.json'),sleep_pack_path='server/world/datapacks/lab_sleep_quorum')
 bot_lights=BotLights(console,config_path="config/bot-lights.json")
 from .behavior import BehaviorRules
-behavior_rules=BehaviorRules('config/behavior.json',[f'LabAI{i}' for i in range(AGENT_COUNT)])
+behavior_rules=BehaviorRules('config/behavior.json',identities.known_names())
 
 def checkpoint():
     stamp=str(time.time_ns());p=Path('checkpoints')/(stamp+'.pt')
