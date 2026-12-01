@@ -637,3 +637,12 @@ exit and died; the stalled refuge was consequently discarded on native respawn.
 The last live check showed actual gathering movement again with20 health. The
 old refuge's recovery is not claimed as a live success. Native test evidence is
 in `logs/pilot-breach-native/report.json` and its host cleanup report.
+
+The post-respawn live check then exposed a separate movement hold: at
+[2.30,61,-71.49], the resident held jump into a one-block step with zero velocity
+and an ungrounded flag despite checked dry support. The pilot now detects that
+specific sustained, uncommitted stationary jump, releases controls for700ms,
+and lets actual physics settle. It never writes position, velocity or grounded
+state. Repeated failures enter the existing per-crossing rejection mechanism so
+routes can change. Moving/committed jumps, water, burrow work and excavation are
+excluded. Focused checks cover release, exclusions and bounded edge rejection.
