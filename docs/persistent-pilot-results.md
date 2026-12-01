@@ -846,3 +846,25 @@ the session subsequently reported attached/following. No service restart was
 needed for the page. The full JavaScript suite including three new UI interaction
 checks passed **1,045 tests**. Local camera evidence is
 `logs/pilot-camera-controls-live.json`.
+
+### Pilot inventory and vital HUD
+
+The existing local viewer renewed `request-Xonosnet`, but its snapshot still
+dated from November 26: the four-bot controller published only its own bots and
+the pilot had no publisher. Commit `21e9816` reuses the unchanged read-only
+inventory publisher from a guarded, serialized 250 ms pilot timer. It publishes
+only the verified live resident for fresh, attached operator camera requests.
+Paused, ended, wrong-world/player, unready, memory-held and fixture cases are
+suppressed; reconnects use the new native bot. No client installation or protocol
+write was added.
+
+All **1,049 JavaScript tests** passed, including real-publisher filesystem tests
+of selected slots, inventory, health/food/air/XP, request authorization, reconnect,
+pause/close and error isolation. The prior **636 Python tests** remained the
+applicable unchanged-backend check. The owned pilot service alone was reloaded
+with world, saved intent and risk settings preserved. Live evidence at
+`logs/pilot-inventory-live-rollout.json` verified a HomeAI01 snapshot only
+173 ms old, 46 player slots, selected hotbar slot zero, health 13.33, food 17,
+air 20 and XP zero. A later read was 97 ms old with a carried item present.
+Paper PID 132876, production PID 130984, four fresh bots and enabled automatic
+learning remained intact. The same installed viewer's F7/F8 controls apply.
