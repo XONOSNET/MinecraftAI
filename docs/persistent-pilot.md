@@ -597,7 +597,7 @@ dirt and a work-permitting threat assessment. The pilot now selects the normal
 reclaim/climb exit when that owned roof is already open, the actual shaft and
 surrounding dry shell still verify, the body is centred on supported footing,
 headroom and players are clear, no hostile is within twelve blocks, and actual
-carried dirt covers the ascent. It refuses a genuine roof, changed walls,
+carried dirt covers the ascent. It refuses a genuine roof, hazardous or unknown surroundings,
 fluids, missing inventory, workspaces, foreign plots and bounds violations.
 No shelter completion or inventory is invented; existing native retrieval,
 jump-placement, exit verification and task resumption execute the work.
@@ -607,3 +607,13 @@ hold; native enclosure, footing, inventory, health and visible-threat identities
 still do. A local-only diagnostic option avoids full home/crater route searches
 when inspecting a distant stuck bot. All 1,080 JavaScript checks passed,
 including exhausted-repair exit and unsafe-exit refusal regressions.
+
+The native shell checker also ran during reclamation/climbing, where it rejected
+harmless air even after an exit had been selected. Departure now uses an explicit
+pilot-only, world/run/owner-scoped validation hook during those two stages. It
+rechecks the original floor, centred body, dry loaded surroundings, people and
+close threats on every step; ordinary teachers still require the original
+sealed shell. Departure proof is retained across a reconnect and never counts
+as a restored seal. The pilot uses the existing explicit exit-risk assessment,
+which is separate from the ordinary stay-in-cover assessment. All 1,081 JS
+checks passed, including night willingness and departure through dry air gaps.

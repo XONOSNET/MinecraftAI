@@ -242,13 +242,13 @@ async function tick(t,b,motor,state,api,scan,tasks){
  }
  motor.pause();
  const problem=shellProblem(b,feet,s);
- if(problem){
+ if(problem&&t.persistentBurrowExitCheck?.(b,state,s)!==true){
   s.shellFailure={...problem,stage:s.stage};
   if(retrySurface(t,b,s,'Refuge shell changed before descent'))return true;
   if(await require('./burrow_repair').repair(t,b,motor,s,problem,state))return true;
   throw Error('Emergency refuge walls or floor are no longer dry and supported: '+JSON.stringify(problem));
  }
- if(s.shellRecovery&&(s.stage!=='hidden'||sealed(b,s)))s.shellRecovery.status='Shell restored and rechecked';
+ if(!problem&&s.shellRecovery&&(s.stage!=='hidden'||sealed(b,s)))s.shellRecovery.status='Shell restored and rechecked';
  if(s.stage==='dig'&&!b.entity.onGround){t.message='Emergency cover: settling after a one-block descent';return true;}
  const y=Math.round(p.y);
  if(s.stage==='dig'&&y<=feet.y-2){s.stage='seal';s.progressAt=now;}

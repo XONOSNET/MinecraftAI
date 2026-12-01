@@ -645,8 +645,19 @@ test('resident breached-roof exit refuses missing stock, close threats, changed 
  const helper=require('../pilot/breached_burrow_exit.cjs'),policy=require('../controller/shelter_policy');
  ctx.mock.method(policy,'assess',()=>({mode:'work'}));let threats=[];ctx.mock.method(policy,'threats',()=>threats);
  for(const alter of [f=>f.setDirt(0),f=>{threats=[{position:f.b.entity.position.offset(3,0,0)}];},
- f=>f.cells.set(new Vec3(-1,63,0).toString(),'air'),f=>f.cells.set(new Vec3(...f.s.cap).toString(),'dirt')]){
+ f=>f.cells.set(new Vec3(-1,63,0).toString(),'water'),f=>f.cells.set(new Vec3(...f.s.cap).toString(),'dirt')]){
   threats=[];const f=damagedRefuge(ctx,{roof:true,carried:2});alter(f);
   assert.equal(helper.prepare(f.t,f.b,f.state),false);assert.equal(f.s.stage,'hidden');
  }
+});
+
+test('resident open-roof departure uses exit willingness and does not require resealing harmless air breaches',async ctx=>{
+ const helper=require('../pilot/breached_burrow_exit.cjs'),policy=require('../controller/shelter_policy');
+ ctx.mock.method(policy,'assess',()=>({mode:'cover'}));ctx.mock.method(policy,'threats',()=>[]);
+ let willing=false;ctx.mock.method(policy,'riskOverride',()=>({allow_burrow_exit:willing}));
+ const f=damagedRefuge(ctx,{roof:true,carried:2});f.cells.set(new Vec3(-1,63,0).toString(),'air');
+ assert.equal(helper.prepare(f.t,f.b,f.state),false);willing=true;
+ assert.equal(helper.prepare(f.t,f.b,f.state),true);assert.equal(f.dirt(),2);assert.equal(f.s.stage,'reclaim');
+ for(let i=0;i<8&&f.t.wilderness.burrow;i++)await burrow.tick(f.t,f.b,f.motor,f.state);
+ assert.equal(f.t.wilderness.burrow,null);assert.equal(f.b.entity.position.y,64);assert.deepEqual(f.t.milestones,[]);
 });

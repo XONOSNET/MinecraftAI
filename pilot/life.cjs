@@ -162,6 +162,7 @@ function freshTeacher(b, frame, saved={}, now=Date.now()) {
       t.phase='night_stone';
     }
   }
+  t.persistentBurrowExitCheck=(bot,frame,claim)=>require('./breached_burrow_exit.cjs').validDeparture(t,bot,frame,claim);
   return t;
 }
 
@@ -173,7 +174,7 @@ function trackedMine(m) {
 function trackedBurrow(s) {
   if(!s)return null;
   const keys=['feet','cap','lip','stage','resume','cap_name','lip_name','reason','shellVerified','shellRepairs',
-    'repairNotch','exitNotch','coverNotches','workspace','furnacePocket','pilotBootstrap'];
+    'repairNotch','exitNotch','coverNotches','workspace','furnacePocket','pilotBootstrap','breachExit'];
   return Object.fromEntries(keys.filter(k=>s[k]!==undefined).map(k=>[k,plain(s[k])]));
 }
 
