@@ -810,3 +810,39 @@ closed Minecraft port and removed fixture worlds. Evidence is local at
 `logs/pilot-crater-native-v3/{owner-report,report}.json`; these are functional
 checks, not a randomized survival comparison. Production Paper and its four-bot
 training process remained running throughout this clean check.
+
+### Live deployment and follow-through
+
+Commit `fd3fa83` was pushed and loaded by restarting only the owned, repair-paused
+pilot process, then restoring its prior enabled intention. The same world UUID,
+identity, saved state and aggressive-risk settings were retained. No item grant,
+health command, teleport, mob deletion or checkpoint operation was used. The
+rollout record is local at `logs/pilot-crater-live-rollout.json`.
+
+The bounded follow-up sampled 34 times over 235.5 seconds with no failed reads.
+HomeAI01 physically completed all 17 stair operations, recorded its first
+verified crater exit and resumed movement. A later death left the excavated
+route intact; subsequent recovery reused it through ordinary checked navigation.
+One verified shelter recovery was also recorded. This is **not a survival-rate
+success**: deaths rose from 498 to 502 during the window, completed useful goals
+remained zero, and ranged attacks and a creeper explosion remained lethal. The
+first post-deployment death was preceded by four projectile hits, rather than a
+failure to request a reachable melee attack. Native damage/death events and
+the full samples remain local in `logs/pilot-crater-live-native-events.json`
+and `logs/pilot-crater-live-observation.json`. Further work should isolate
+protection from ranged/explosive threats and verify usable cover before claiming
+general continuing-life reliability.
+
+Paper PID 132876 and the four-bot production controller PID 130984 stayed
+unchanged. Production retained Night 3 options, round 604 automatic learning,
+fresh bot telemetry and a running teacher trial. The source change was not
+rolled into that cached training controller or used to redirect its models.
+
+The pilot page now has a prominent **Over shoulder** reset preset, separate
+**Apply camera settings**, and **Stop watching** controls. The existing camera
+bridge still fixes the target to HomeAI01. Live verification restored Xonosnet
+from side to shoulder view at distance/height three with night vision retained;
+the session subsequently reported attached/following. No service restart was
+needed for the page. The full JavaScript suite including three new UI interaction
+checks passed **1,045 tests**. Local camera evidence is
+`logs/pilot-camera-controls-live.json`.

@@ -1,5 +1,14 @@
 # Persistent home pilot
 
+### Camera controls
+
+Open `http://127.0.0.1:8100/`, join Minecraft as your viewer player, then choose
+**Over shoulder** to restore the rear camera at a three-block distance and
+height. **Apply camera settings** uses the distance, height and Bright viewer
+settings currently entered. **Stop watching** restores the viewer's previous
+position and mode. These controls move the spectator camera only, and the page
+loads updated controls on refresh without a bot or Minecraft restart.
+
 ## First-release scope and acceptance protocol
 
 The pilot is explicitly enabled and uses one identity, `HomeAI01`, in a separate

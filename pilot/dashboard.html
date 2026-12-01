@@ -1,16 +1,18 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Persistent home pilot</title><style>
-*{box-sizing:border-box}body{background:#101b20;color:#e8f0ed;font:16px/1.5 system-ui;margin:0;padding:32px;max-width:1160px;margin:auto}h1{margin:8px 0}p{color:#a9bfba}.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7bd5b3}button{border:0;border-radius:8px;padding:12px 20px;margin:12px 8px 12px 0;background:#8fe0b9;color:#10251d;font-weight:700;cursor:pointer}button.stop{background:#344c51;color:#eef3ef}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.card{background:#1a2b30;border:1px solid #32474b;border-radius:12px;padding:20px;overflow-wrap:anywhere}.label{font-size:13px;color:#a9bfba}.value{font-size:24px;font-weight:650;margin:8px 0}progress{width:100%;accent-color:#8fe0b9;height:16px}ul{padding-left:20px}li{margin:8px 0;font-size:14px}.warning{color:#ffd398}code{font-size:13px}#error{color:#ffbeac;white-space:pre-wrap}.muted{color:#a9bfba;font-size:13px}</style>
+*{box-sizing:border-box}body{background:#101b20;color:#e8f0ed;font:16px/1.5 system-ui;margin:0;padding:32px;max-width:1160px;margin:auto}h1{margin:8px 0}p{color:#a9bfba}.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7bd5b3}button{border:0;border-radius:8px;padding:12px 20px;margin:12px 8px 12px 0;background:#8fe0b9;color:#10251d;font-weight:700;cursor:pointer}button.stop{background:#344c51;color:#eef3ef}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.card{background:#1a2b30;border:1px solid #32474b;border-radius:12px;padding:20px;overflow-wrap:anywhere}.camera-fields{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.camera-fields input:not([type=checkbox]){padding:8px;border:1px solid #536f72;border-radius:6px;background:#102126;color:#e8f0ed}.camera-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.camera-actions button{margin:0}.label{font-size:13px;color:#a9bfba}.value{font-size:24px;font-weight:650;margin:8px 0}progress{width:100%;accent-color:#8fe0b9;height:16px}ul{padding-left:20px}li{margin:8px 0;font-size:14px}.warning{color:#ffd398}code{font-size:13px}#error{color:#ffbeac;white-space:pre-wrap}.muted{color:#a9bfba;font-size:13px}</style>
 <div class="eyebrow">Continuing world · one resident</div><h1>Persistent home pilot</h1>
 <p>A home that stays. Real supplies, ordinary survival, and unfinished work remembered across interruptions.</p>
 <button id="start">Start / resume pilot</button><button id="stop" class="stop">Stop pilot</button><span id="mode" class="muted">Reading status…</span><div id="error" role="status"></div>
-<section class="card" style="margin:16px 0"><h2 style="margin-top:0">Watch in Minecraft</h2>
-<label>Your player <input id="viewer" value="Xonosnet" maxlength="16" autocomplete="off" pattern="[A-Za-z0-9_]{3,16}" style="width:150px;padding:8px"></label>
-<label>Distance <input id="camera-distance" type="number" min="1" max="16" value="3" style="width:65px;padding:8px"></label>
-<label>Height <input id="camera-height" type="number" min="2" max="12" value="3" style="width:65px;padding:8px"></label>
-<label style="display:inline-block"><input id="night-vision" type="checkbox" checked> Bright viewer</label><br>
-<button id="watch">Watch over shoulder</button><button id="unwatch" class="stop">Stop watching</button>
-<div id="camera-status" role="status" class="muted">Join Minecraft, then choose Watch over shoulder. Only your spectator view moves.</div>
+<section class="card" style="margin:16px 0" aria-labelledby="camera-heading"><h2 id="camera-heading" style="margin-top:0">Camera controls</h2>
+<p class="muted">Join Minecraft, then choose Over shoulder to return to the rear view of HomeAI01. This resets distance and height to 3 blocks.</p>
+<div class="camera-fields">
+<label>Your player <input id="viewer" value="Xonosnet" maxlength="16" autocomplete="off" pattern="[A-Za-z0-9_]{3,16}" style="width:150px"></label>
+<label>Distance <input id="camera-distance" type="number" min="1" max="16" step="0.5" value="3" style="width:75px"> blocks</label>
+<label>Height <input id="camera-height" type="number" min="2" max="12" step="0.5" value="3" style="width:75px"> blocks</label>
+<label><input id="night-vision" type="checkbox" checked> Bright viewer</label></div>
+<div class="camera-actions"><button id="watch">Over shoulder</button><button id="camera-apply" class="stop">Apply camera settings</button><button id="unwatch" class="stop">Stop watching</button></div>
+<div id="camera-status" role="status" aria-live="polite" class="muted">Only your spectator view moves. Adjust distance or height, then apply your settings.</div>
 <p class="muted">Brightness applies to your spectator view only. A bot sheltering underground can be hidden by terrain; its activity remains visible.</p></section>
 <section class="card" style="margin:16px 0"><h2 style="margin-top:0">Combat risk</h2>
 <label>Behavior <select id="risk-profile" style="padding:8px"><option value="aggressive">Aggressive, including nights</option><option value="adaptive">Bold when carrying little</option><option value="conservative">Conservative</option></select></label>
@@ -24,7 +26,7 @@
 <section class="card"><div class="label">Recovery record</div><div id="recoveries" class="value">0 recoveries</div><div id="metrics"></div><p id="production" class="muted"></p></section>
 <section class="card"><div class="label">Home check</div><div id="enclosure" class="value">Waiting</div><div id="components"></div></section>
 <section class="card"><div class="label">Carried supplies</div><ul id="inventory"></ul><p class="muted">Actual carried items, rechecked after every connection and respawn.</p></section></div>
-<section class="card" style="margin-top:16px"><h2>What is happening</h2><ul id="events"></ul><p class="muted">Use Watch over shoulder above for the rear camera. Stop watching restores your previous viewer location and mode without moving the bot.</p><p id="storage" class="muted"></p></section>
+<section class="card" style="margin-top:16px"><h2>What is happening</h2><ul id="events"></ul><p class="muted">Use Over shoulder above for the rear camera. Stop watching restores your previous viewer location and mode without moving the bot.</p><p id="storage" class="muted"></p></section>
 <script>
 const $=id=>document.getElementById(id),text=(id,value)=>$(id).textContent=value??'';
 let riskDirty=false;
@@ -34,14 +36,21 @@ $('risk-apply').onclick=async()=>{const b=$('risk-apply');b.disabled=true;text('
 function renderChecks(s){const h=s.life?.home_verification;text('error','');text('enclosure',!h?.loaded?'Checking':h.usable?'Shelter usable':'Needs repair');text('components',h?.loaded?['Bed '+(h.bed?'present':'missing'),'Respawn '+(h.bed_registered?'confirmed':'not yet confirmed'),'Storage '+(h.chest?'present':'missing'),'Workbench '+(h.table?'present':'missing'),'Furnace '+(h.furnace?'present':'missing')].join(' · '):'Waiting for loaded terrain');$('inventory').replaceChildren(...(s.player?.inventory||[]).map(i=>{const li=document.createElement('li');li.textContent=i.count+' × '+i.name.replaceAll('_',' ');return li;}));if(!$('inventory').children.length){const li=document.createElement('li');li.textContent='No carried items';$('inventory').append(li);}}
 async function refresh(){try{const r=await fetch('/status',{cache:'no-store'});if(!r.ok)throw Error(await r.text());const s=await r.json();renderChecks(s);renderRisk(s);const m=s.state?.metrics||{},d=s.state?.demo||{},life=s.life||{};text('mode',s.enabled?(s.connected?'Continuing life':'Waiting to reconnect'):'Stopped; world preserved');text('goal',(life.goal||s.state?.goal?.kind||'Waiting').replaceAll('_',' '));text('activity',life.message||s.reason);text('reason',s.resource_hold?'Paused to preserve production memory headroom.':s.reason);text('days',((d.active_ticks||0)/24000).toFixed(2)+' / 7 days');$('progress').value=(d.active_ticks||0)/24000;text('identity',s.identity);text('home',life.home?'Home: '+[life.home.x,life.home.y,life.home.z].join(', '):'Home site not yet verified');text('health',s.player?'Health '+s.player.health+' / 20 · Food '+s.player.food+' / 20':'No connected player');text('recoveries',(m.recoveries||0)+' recoveries');text('metrics',(m.deaths||0)+' deaths · '+(m.completedGoals||0)+' useful goals · '+(m.repeatedStalls||0)+' replans · '+(m.humanInterventions||0)+' rescues');text('production',s.production?'Production: '+s.production.bots+' bots · '+s.production.phase+' · RAM '+s.production.ram_percent+'%':'Production telemetry unavailable');text('storage','The world and unfinished work are saved continuously. Stop preserves both.');$('events').replaceChildren(...(s.events||[]).slice(-10).reverse().map(e=>{const li=document.createElement('li');li.textContent=e.at.slice(11,19)+' · '+e.kind.replaceAll('_',' ')+(e.reason?' · '+e.reason:'');return li;}));$('start').disabled=s.enabled;$('stop').disabled=!s.enabled;}catch(e){text('error',e.message);}}
 for(const name of ['start','stop'])$(name).onclick=async()=>{text('error','');try{const r=await fetch('/control/'+name,{method:'POST'});if(!r.ok)throw Error(await r.text());await refresh();}catch(e){text('error',e.message);}};refresh();setInterval(refresh,2500);
-for(const [id,action] of [['watch','start'],['unwatch','stop']])$(id).onclick=async()=>{
-  $('watch').disabled=$('unwatch').disabled=true;text('camera-status',action==='start'?'Moving your shoulder camera…':'Stopping your camera…');
+let cameraBusy=false;
+async function camera(action,reset=false){
+  if(cameraBusy)return;
+  if(reset){$('camera-distance').value=3;$('camera-height').value=3;}
+  cameraBusy=true;for(const id of ['watch','camera-apply','unwatch'])$(id).disabled=true;
+  text('camera-status',action==='start'?'Moving your shoulder camera…':'Stopping your camera…');
   try {
     const payload={player:$('viewer').value.trim()};
     if(action==='start')Object.assign(payload,{distance:Number($('camera-distance').value),height:Number($('camera-height').value),night_vision:$('night-vision').checked});
     const r=await fetch('/camera/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),value=await r.json();
     if(!r.ok)throw Error(value.error||value.detail||'Camera request failed');
-    text('camera-status',action==='start'?'Shoulder camera requested for HomeAI01. '+(value.message||''):(value.message||'Watching stopped.'));
-  }catch(e){text('camera-status',e.message);}finally{$('watch').disabled=$('unwatch').disabled=false;}
-};
+    text('camera-status',action==='start'?'Over shoulder requested · distance '+payload.distance+' · height '+payload.height+' blocks. '+(value.message||''):(value.message||'Watching stopped; your previous viewer position and mode are restored.'));
+  }catch(e){text('camera-status',e.message);}finally{cameraBusy=false;for(const id of ['watch','camera-apply','unwatch'])$(id).disabled=false;}
+}
+$('watch').onclick=()=>camera('start',true);
+$('camera-apply').onclick=()=>camera('start');
+$('unwatch').onclick=()=>camera('stop');
 </script></html>
