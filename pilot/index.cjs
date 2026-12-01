@@ -381,6 +381,22 @@ class PilotSupervisor {
     catch(e){if(e.code!=='PILOT_LIFE_CHANGED'){this.reason=e.message;this.event('contact_defense_error',{reason:e.message});}}
     finally{if(generation===this.generation)this.busy=false;}
   }
+  async publishInventory(root=ROOT) {
+    if(this.inventoryObserverBusy)return;
+    this.inventoryObserverBusy=true;
+    try {
+      const bot=this.bot,actual=this.inspector,world=this.world;
+      if(this.closing||this.options.fixture||!this.control.enabled||!this.ready||this.resourceHold||!bot||bot._client?.ended||
+         bot.username!==IDENTITY||!world?.loaded||world.world!==PRIMARY||!this.control.world_uuid||
+         world.world_uuid!==this.control.world_uuid||!actual?.online||actual.game_mode!=='SURVIVAL'||
+         actual.position?.world_uuid!==world.world_uuid||actual.player_uuid!==playerUUID(bot)||
+         actual.player_uuid!==this.control.player_uuid)return;
+      // The existing publisher checks fresh operator requests and the attached
+      // observer target; it reads inventory/vitals without any Minecraft writes.
+      await require('../controller/inventory_observer').publish(root,[bot]);
+    } catch {/* Optional viewer telemetry must not interrupt the resident. */}
+    finally {this.inventoryObserverBusy=false;}
+  }
   status() {
     const state=this.store?.snapshot(),life=this.life?.status?.() || null;
     return {enabled:this.control.enabled,identity:this.options.identity,world_name:this.options.world,world_uuid:this.control.world_uuid,updated_at_ms:Date.now(),
@@ -427,7 +443,8 @@ class PilotSupervisor {
     let pulsing=false;
     this.timers.push(setInterval(()=>{if(pulsing)return;pulsing=true;this.pulse().catch(e=>this.event('supervisor_error',{reason:e.message})).finally(()=>{pulsing=false;});},500));
     this.timers.push(setInterval(()=>this.decision(),200));
-    this.timers.push(setInterval(()=>this.contactDefense(),50));return this;
+    this.timers.push(setInterval(()=>this.contactDefense(),50));
+    this.timers.push(setInterval(()=>this.publishInventory(),250));return this;
   }
   async close({preserveEnabled=true}={}) {
     this.closing=true;for(const timer of this.timers)clearInterval(timer);

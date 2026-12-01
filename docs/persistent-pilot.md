@@ -9,6 +9,15 @@ settings currently entered. **Stop watching** restores the viewer's previous
 position and mode. These controls move the spectator camera only, and the page
 loads updated controls on refresh without a bot or Minecraft restart.
 
+The existing optional **AI Lab Observer** client profile also follows HomeAI01.
+Its same hotbar, selected slot, health, food, air, XP and inventory panel are fed
+from the resident's actual client state. Use **F7** to enable the viewer and
+**F8** to pin the inventory, as for the training bots. This reuses the installed
+observer; it does not require another mod. Only a fresh local request from a
+Paper operator with an attached follow camera receives the selected bot's data.
+Pilot publication stops while paused, disconnected, unverified or memory-held,
+and isolated fixtures cannot publish into the live observer directory.
+
 ## First-release scope and acceptance protocol
 
 The pilot is explicitly enabled and uses one identity, `HomeAI01`, in a separate
