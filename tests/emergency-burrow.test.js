@@ -631,3 +631,22 @@ test('the seal settling check preserves the deadline and rejects invalid footing
  await assert.rejects(burrow.tick(f.t,f.b,f.motor,f.state),/no longer dry and supported/);
  assert.equal(f.dirt(),1);assert.equal(f.s.stage,'seal');assert.equal(f.s.cap_name,undefined);
 });
+
+test('resident leaves an already open owned roof through the normal dirt exit after bounded repair fails',async ctx=>{
+ const f=damagedRefuge(ctx,{roof:true,carried:2}),helper=require('../pilot/breached_burrow_exit.cjs');
+ ctx.mock.method(require('../controller/shelter_policy'),'assess',()=>({mode:'work'}));
+ f.s.shellRecovery={at:Date.now()-16000,attempts:6,status:'Bounded repair exhausted'};
+ assert.equal(helper.prepare(f.t,f.b,f.state),true);assert.equal(f.s.stage,'reclaim');assert.equal(f.dirt(),2);
+ for(let i=0;i<8&&f.t.wilderness.burrow;i++)await burrow.tick(f.t,f.b,f.motor,f.state);
+ assert.equal(f.t.wilderness.burrow,null);assert.equal(f.b.entity.position.y,64);assert.deepEqual(f.t.milestones,[]);
+});
+
+test('resident breached-roof exit refuses missing stock, close threats, changed walls and a real roof',ctx=>{
+ const helper=require('../pilot/breached_burrow_exit.cjs'),policy=require('../controller/shelter_policy');
+ ctx.mock.method(policy,'assess',()=>({mode:'work'}));let threats=[];ctx.mock.method(policy,'threats',()=>threats);
+ for(const alter of [f=>f.setDirt(0),f=>{threats=[{position:f.b.entity.position.offset(3,0,0)}];},
+ f=>f.cells.set(new Vec3(-1,63,0).toString(),'air'),f=>f.cells.set(new Vec3(...f.s.cap).toString(),'dirt')]){
+  threats=[];const f=damagedRefuge(ctx,{roof:true,carried:2});alter(f);
+  assert.equal(helper.prepare(f.t,f.b,f.state),false);assert.equal(f.s.stage,'hidden');
+ }
+});

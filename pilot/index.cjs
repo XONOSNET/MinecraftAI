@@ -426,16 +426,17 @@ class PilotSupervisor {
           const b=this.bot,t=this.life?.teacher;
           if(!b?.entity||!t)throw Error('Pilot is not connected');
           const nav=require('../controller/field_navigation'),q=b.entity.position.floored(),goal=require('../controller/world_navigation').homeApproach(t.plot,b);
-          const cells=[];for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)for(let y=-1;y<=1;y++){
+          const localOnly=url.searchParams.get('local')==='true';
+          const cells=[];for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)for(let y=-1;y<=(localOnly?4:1);y++){
             const p=q.offset(x,y,z),v=b.blockAt(p);cells.push({position:p.toArray(),name:v?.name||null,shape:v?.boundingBox||null});}
-          const route=nav.route(b,goal,64,2048,true,{bounds:this.life.frame.world.bounds,reversible:true});
+          const route=localOnly?{}:nav.route(b,goal,64,2048,true,{bounds:this.life.frame.world.bounds,reversible:true});
           res.setHeader('Content-Type','application/json');res.end(JSON.stringify({position:b.entity.position.toArray(),on_ground:b.entity.onGround,
             in_water:b.entity.isInWater,standable:nav.standable(b,q.x,Math.round(b.entity.position.y),q.z),cells,
             goal,route:{reached:route.reached,path:route.path,waiting:route.waiting_for_ground,message:route.message,expanded:route.expanded},
             footing_recovery:t.pilotFootingRecovery||null,navigation:t.lastNavigation||null,
             recovery_guards:{mine:t.wilderness?.mine?.stage||null,column:t.resourceAccess?.column?.length||0,sleeping:!!b.isSleeping,
               threats:require('../controller/shelter_policy').threats(b).map(e=>({name:e.name,position:e.position.toArray(),distance:e.position.distanceTo(b.entity.position)}))},
-            escape:require('./crater_escape.cjs').plan(t,b,this.life.frame)}));return;
+            escape:localOnly?null:require('./crater_escape.cjs').plan(t,b,this.life.frame)}));return;
         }
         if(req.method==='POST' && url.pathname==='/risk') {
           const value=this.configureRisk(await cameraBody(req,'Combat risk'));

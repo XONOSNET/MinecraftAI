@@ -189,9 +189,7 @@ function burrowFailureSignature(b,s) {
     return JSON.stringify([trackedBurrow(s),point(b.entity.position),b.entity.velocity?.toArray?.(),
       b.entity.onGround,!!b.entity.isInWater,!!b.entity.isInLava,b.health,b.food,b.isSleeping,
       Number.isFinite(b.time?.timeOfDay)?b.time.timeOfDay<12000:null,actualItems(b),cells,
-      shelter.threats(b).map(e=>e.id),Object.values(b.entities||{})
-        .filter(e=>e.isValid!==false&&e.position?.distanceTo(feet.offset(.5,0,.5))<24)
-        .map(e=>[e.id,e.name,point(e.position)])]);
+      shelter.threats(b).map(e=>e.id)]);
   } catch {return null;}
 }
 
@@ -657,6 +655,10 @@ class PilotLife {
         this.save();return this.status();
       }
       if(t.wilderness.burrow)revalidateLegacyBurrow(b,t.wilderness.burrow);
+      if(require('./breached_burrow_exit.cjs').prepare(t,b,this.frame,{now})){
+        this.burrowFailure=null;this.currentGoal='leave_damaged_shelter';this.currentStatus='working';
+        this.lastMode='recovery';this.message=t.message;this.save(true);return this.status();
+      }
       const failure=this.burrowFailure;
       if(failure&&failure.burrow===t.wilderness.burrow&&now<failure.until&&
         failure.signature===burrowFailureSignature(b,failure.burrow)) {

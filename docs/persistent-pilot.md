@@ -587,3 +587,23 @@ the observed falling respawn loop, not general combat or survival improvement.
 Paper154980 was ready, HomeAI01 connected, and all training clients/automatic
 training remained intentionally off. Local before/after/fixture evidence is
 under `logs/pilot-safe-spawn-*`; no world or binary artifact was published.
+
+### Leaving an already breached resident refuge
+
+A new live stall at approximately [85.49,61,-158.48] retained a hidden-refuge
+claim after its owned roof was already air. Repeated bounded roof-repair errors
+kept returning the resident to the same failed operation despite real carried
+dirt and a work-permitting threat assessment. The pilot now selects the normal
+reclaim/climb exit when that owned roof is already open, the actual shaft and
+surrounding dry shell still verify, the body is centred on supported footing,
+headroom and players are clear, no hostile is within twelve blocks, and actual
+carried dirt covers the ascent. It refuses a genuine roof, changed walls,
+fluids, missing inventory, workspaces, foreign plots and bounds violations.
+No shelter completion or inventory is invented; existing native retrieval,
+jump-placement, exit verification and task resumption execute the work.
+
+Unrelated ambient entity motion no longer invalidates a failed-refuge retry
+hold; native enclosure, footing, inventory, health and visible-threat identities
+still do. A local-only diagnostic option avoids full home/crater route searches
+when inspecting a distant stuck bot. All 1,080 JavaScript checks passed,
+including exhausted-repair exit and unsafe-exit refusal regressions.
