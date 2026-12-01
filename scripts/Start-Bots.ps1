@@ -1,5 +1,8 @@
+param([switch]$Resume)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+if($Resume){Remove-Item -LiteralPath data/bots-stopped -ErrorAction SilentlyContinue}
+if(Test-Path -LiteralPath data/bots-stopped){Write-Host 'Training bots intentionally stopped. Use Start-Bots.ps1 -Resume to reconnect them.';return}
 # The watchdog and a manual restart can reach this script simultaneously.
 # Hold an exclusive workspace lock through both the PID check and PID write.
 $taskLaunchLock=$null
