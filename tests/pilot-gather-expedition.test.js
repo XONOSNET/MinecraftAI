@@ -55,3 +55,33 @@ test('recorded real route failures alter the next checked destination',async()=>
  const after=expedition.choose(f.t,f.b,f.state,r,32000);
  assert.notEqual(Math.floor(before[0]/16)+','+Math.floor(before[2]/16),Math.floor(after[0]/16)+','+Math.floor(after[2]/16));
 });
+
+test('wandering sixteen blocks without acquiring wood does not restart the search delay',async()=>{
+ const f=fixture();await f.tick(1000);f.b.entity.position.x=20.5;
+ assert.equal(await f.tick(32000),true);assert.ok(f.t.wilderness.pilotGatherExpedition.frontier);
+});
+
+test('a distant search direction survives successive loaded waypoints beyond one chunk window',async()=>{
+ const f=fixture();f.state.world.bounds=[-256,256,-256,256];f.t.plot={x:0,y:64,z:0};f.t.campPlots=[f.t.plot];
+ const blockAt=f.b.blockAt;f.b.blockAt=p=>Math.hypot(p.x-f.b.entity.position.x,p.z-f.b.entity.position.z)>48?null:blockAt(p);
+ await f.tick(1000);assert.equal(await f.tick(32000),true);
+ const r=f.t.wilderness.pilotGatherExpedition,target=[...r.frontier.target];
+ assert.ok(Math.hypot(...target)>180);assert.equal(r.frontier.range,192);
+ let now=32000;
+ for(let leg=0;leg<4;leg++){
+  const goal=[...r.goal];assert.ok(Math.hypot(goal[0]-f.b.entity.position.x,goal[2]-f.b.entity.position.z)<=41);
+  f.b.entity.position=new Vec3(goal[0],64,goal[2]);now+=2000;
+  assert.equal(await f.tick(now),false);assert.deepEqual(r.frontier.target,target);
+  assert.equal(await f.tick(++now),true);assert.deepEqual(r.frontier.target,target);
+ }
+ assert.ok(r.furthestFromHome>128);assert.deepEqual(f.items,[]);
+ // Actual acquisition, rather than distance travelled, returns control to harvesting.
+ f.items.push({name:'oak_log',count:1});assert.equal(await f.tick(++now),false);
+ assert.equal(r.goal,null);assert.equal(r.frontier,null);
+});
+
+test('distant strategic targets never count as a route through unloaded terrain',async()=>{
+ const f=fixture();f.state.world.bounds=[-256,256,-256,256];await f.tick(1000);
+ const blockAt=f.b.blockAt;f.b.blockAt=p=>Math.hypot(p.x-.5,p.z-.5)>10?null:blockAt(p);
+ assert.equal(await f.tick(32000),false);assert.equal(f.walks.length,0);
+});

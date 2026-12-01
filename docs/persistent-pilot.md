@@ -451,3 +451,29 @@ The resident's `/step` implementation still executes `payload.teacher` from the
 reference controller. Its patch-value learner does not edit neural tensors.
 Editing production policy checkpoints alone would not change this resident's
 actions until an explicitly evaluated neural decision path is connected.
+
+### Committed distant wood searches
+
+HomeAI01 no longer treats sixteen blocks of wandering as gathering progress.
+After thirty seconds without wood acquisition or an actually reachable trunk,
+it commits to a search direction about 192 blocks from its remembered home.
+The smaller 144/96/64-block rings are fallbacks for bounded worlds that cannot
+contain the outer ring. An unseen distant target is only a direction: movement
+uses successive 16–40-block loaded-surface waypoints, each proved by the existing
+reversible dry/checked-water route planner and foreign-plot/border guards.
+Own-home transit is allowed; foreign plots remain excluded.
+
+Arriving at a waypoint no longer triggers another thirty-second local search.
+The same distant target carries through newly loaded areas. Reachable observed
+wood or actual log acquisition yields to harvesting immediately; consumption
+alone does not pretend gathering progress. A blocked leg tries another checked
+waypoint; directions with no proved progress are deferred. Six active minutes
+bound a distant search before another direction is chosen. Shelter, combat,
+respawn recovery, water handling and mining exits retain priority. No world
+border, supply, risk, home or training-population settings are changed.
+
+The gathering status now exposes the distant search target, current distance
+from home and furthest observed distance. All 1,071 JavaScript checks passed,
+including a moving loaded-window fixture that continues past 128 blocks while
+retaining one distant target, rejection of unloaded paths, and actual-inventory
+handoff. This fixture is not evidence of production wood acquisition or survival.
