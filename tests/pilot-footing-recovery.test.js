@@ -48,3 +48,10 @@ test('distant visible threats allow only a checked landing that preserves cleara
  assert.ok(enemy.distanceTo(new Vec3(goal[0],Math.round(goal[1]),goal[2]))>=enemy.distanceTo(f.b.entity.position)-.25);
  f.walks.length=0;enemy.x=5;assert.equal(await f.tick(),false);assert.equal(f.walks.length,0);
 });
+
+test('changed supported native position is rechecked after a deferred escape reconnect',async()=>{
+ const f=fixture();f.b.entity.position.set(-1.5,64,.5);
+ f.t.wilderness.pilotCraterEscape={status:'deferred',origin:[0,64,0]};
+ assert.equal(await recovery.tick(f.t,f.b,{},f.state,null,null,null,{now:9000}),false);
+ assert.equal(f.t.pilotFootingRecovery.verifiedAt,9000);assert.equal(f.walks.length,0);
+});

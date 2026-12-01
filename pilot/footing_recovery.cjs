@@ -10,7 +10,10 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
     b.entity.isInWater||b.entity.isInLava)return false;
  const p=b.entity.position,q=p.floored(),y=Math.round(p.y),bounds=state.world.bounds;
  if(nav.standable(b,q.x,y,q.z)){
-  const proof=t.pilotFootingRecovery;
+  let proof=t.pilotFootingRecovery;
+  const old=t.wilderness.pilotCraterEscape;
+  if(!proof&&old?.status==='deferred'&&Array.isArray(old.origin)&&p.distanceTo(new Vec3(...old.origin))>1.2)
+   proof=t.pilotFootingRecovery={goal:p.toArray(),requestedAt:null,verifiedAt:now,source:'observed_changed_supported_position'};
   if(proof&&!proof.verifiedAt&&p.distanceTo(new Vec3(...proof.goal))<1)
    proof.verifiedAt=now;
   return false;

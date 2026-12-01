@@ -513,3 +513,12 @@ checked landing with threats at least twelve blocks away only when every route
 cell preserves clearance (within 0.25 block). Close threats continue to veto
 this helper. Guard diagnostics expose actual threat distances, active mining
 and resource columns. All 1,074 JavaScript checks passed after this follow-up.
+
+Native follow-through confirmed the exact corner was released, including an
+observed footing verification, but its old staircase no longer passed full
+revalidation. A fresh loaded plan from the actual supported position required
+one stone removal and five steps. The single footing retry now replans from
+that position with only the remaining cumulative dig allowance; it does not
+revive the stale path. A changed supported native position is rechecked after
+reconnection instead of losing the evidence of progress. All 1,075 JS checks
+passed. No extra retry is earned once the single recovery window is consumed.
