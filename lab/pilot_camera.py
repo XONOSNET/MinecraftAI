@@ -132,6 +132,12 @@ def project_pilot_camera(control, status, now):
                  dimension=DIMENSION, run=run, activity=pilot['message'],
                  simulation='Persistent open world', display_name=IDENTITY,
                  action=4, skill='persistent', persistent_pilot=True, pilot=pilot)
+    modes=status.get('viewer_modes', {})
+    if isinstance(modes, dict) and len(modes)<=128:
+        agent['viewer_states']={name:dict(mode=mode,seen=updated/1000)
+                                for name,mode in modes.items()
+                                if re.fullmatch(r'[A-Za-z0-9_]{3,16}',name)
+                                and type(mode) is int and mode in range(4)}
     watch_height = player.get('camera_watch_height')
     if (pilot['phase'] == 'night_burrow' and pilot['activity'] == 'shelter_watch' and
             _number(watch_height, 2, 28)):

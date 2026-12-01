@@ -595,9 +595,13 @@ class Observers:
                 s.update(attached=False,attach_ready_at=None,status='waiting_target',message=f'Waiting for {target} to connect or respawn.')
                 self.update_hud(s,agent,mode);continue
             state=states.get(owner,{})
+            if target==PERSISTENT_TARGET:
+                native=(agent.get('viewer_states') or {}).get(owner,{})
+                if native.get('seen',0)>state.get('seen',0):state=native
             if s.get('saved_mode') is None:
                 if self.clock()-state.get('seen',0)>15 or state.get('mode') not in range(4):
-                    s.update(status='waiting_player_state',message='Reading your current game mode before entering spectator view.');continue
+                    s.update(status='waiting_player_state',message='Reading your current game mode before entering spectator view.')
+                    self.update_hud(s,agent,mode);continue
                 s['saved_mode']=state['mode'];camera,ret=self.tags(s)
                 for dimension in DIMENSIONS:self.command(f'execute in {dimension} run kill @e[tag={ret}]')
                 self.command(f'execute at {owner} run summon minecraft:marker ~ ~ ~ {{Tags:["{ret}","lab_observer_return"]}}')

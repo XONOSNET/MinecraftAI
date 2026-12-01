@@ -419,8 +419,15 @@ identity, short activity and vitals. A separate visible detail title wraps long
 explanations into numbered pages, changing every six seconds; the dashboard
 keeps the full explanation. These display changes do not affect policy inputs.
 
-Validation: 1,068 JavaScript checks and 637 Python checks passed, including
+Validation: 1,068 JavaScript checks and 639 Python checks passed, including
 serialization, changed destination preference after real route failure, guarded
 sapling collection, low-health resident planting, failed server verification,
 and narrow HUD detail paging. These are regression checks, not evidence of
 successful continuing-world reforestation or improved gathering yield.
+
+The live reload also exposed a camera dependency: with training clients off,
+no production assignment reported the viewer's native game mode. The resident
+now includes its native player-list modes in camera-only telemetry. The camera
+uses these fresh modes to preserve/restore the viewer without creating a
+training client or using training assignments. Waiting for a viewer mode no
+longer freezes the selected resident's status titles. No mode is guessed.

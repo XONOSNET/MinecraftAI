@@ -828,3 +828,17 @@ def test_resident_details_wrap_without_losing_words_and_advance_slowly():
     assert resident_detail(message,0)==resident_detail(message,5.99)
     assert resident_detail(message,0)!=resident_detail(message,6)
     assert resident_detail('Short status',100)=='Short status'
+
+
+def test_resident_camera_uses_native_viewer_mode_without_any_training_assignments(tmp_path):
+    commands=[];o=Observers(tmp_path/'hud',commands.append,lambda:100,settle_delay=0)
+    o.start({'player':'Xonosnet','target':'HomeAI01','view':'shoulder'},['Xonosnet'])
+    agent=dict(connected=True,last_seen=100,health=20,entity_id=42,position=[0,64,0],
+               dimension='minecraft:lab_persistent_pilot',run='resident',
+               pilot=dict(goal='gather',message='Gathering wood'),
+               viewer_states={'Xonosnet':{'mode':3,'seen':100}})
+    o.tick(['Xonosnet'],{}, {'HomeAI01':agent},True,'paused')
+    assert o.sessions['Xonosnet']['saved_mode']==3
+    assert o.sessions['Xonosnet']['status']=='following'
+    assert any('HP 100%' in c for c in commands)
+    assert not any('LabAI' in c for c in commands)

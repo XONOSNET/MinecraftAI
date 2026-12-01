@@ -403,6 +403,7 @@ class PilotSupervisor {
     const state=this.store?.snapshot(),life=this.life?.status?.() || null;
     return {enabled:this.control.enabled,identity:this.options.identity,world_name:this.options.world,world_uuid:this.control.world_uuid,updated_at_ms:Date.now(),
       connected:!!this.bot&&this.ready,reason:this.reason,resource_hold:this.resourceHold,world:this.world,
+      viewer_modes:Object.fromEntries(Object.values(this.bot?.players||{}).filter(p=>/^[A-Za-z0-9_]{3,16}$/.test(p.username||'')&&Number.isInteger(p.gamemode)&&p.gamemode>=0&&p.gamemode<=3).slice(0,128).map(p=>[p.username,p.gamemode])),
       player:this.bot?.entity?{position:point(this.bot.entity.position),health:this.bot.health,food:this.bot.food,inventory:inventory(this.bot),
         uuid:this.control.player_uuid,entity_id:this.bot.entity.id,
         look:[this.bot.entity.yaw,this.bot.entity.pitch].every(Number.isFinite)?[this.bot.entity.yaw,this.bot.entity.pitch]:null,

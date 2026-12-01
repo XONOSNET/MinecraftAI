@@ -173,3 +173,10 @@ def test_missing_directory_is_read_only(tmp_path):
     absent = tmp_path / 'not-created'
     assert PilotCameraFeed(absent).snapshot()['agents'] == {}
     assert not absent.exists()
+
+
+def test_resident_native_player_list_provides_camera_modes_without_training_clients(sample):
+    _,control,status,_=sample
+    status['viewer_modes']={'Xonosnet':3,'Bad Name':1,'BoolMode':True,'TooHigh':4}
+    agent=project_pilot_camera(control,status,100)['agents'][IDENTITY]
+    assert agent['viewer_states']=={'Xonosnet':{'mode':3,'seen':100}}
