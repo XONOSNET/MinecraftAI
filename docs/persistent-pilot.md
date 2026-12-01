@@ -490,3 +490,19 @@ merits a separately tested native-ground respawn investigation. No terrain,
 spawn settings, inventories, home claims or lesson criteria were altered here.
 Local deployment evidence is in `logs/pilot-far-search-*.json` and the JavaScript
 check log `logs/pilot-far-search-js-checks.log`.
+
+### Exact-corner recovery and exhausted escape windows
+
+A continuing-world stall at [-16,45,-48] had grounded body support on adjacent
+stone while the centre floor was air. Local route start normalization broke an
+equal horizontal-distance tie in favour of a lower cell in the hole. It now
+prefers a supported cell at the actual standing height when horizontal distance
+is tied; closer downhill landings retain their existing preference.
+
+The pilot records footing restoration only after observing standable actual
+feet near its requested landing. That new proof can grant an exhausted crater
+operation one bounded time retry after its cooldown, with original route
+revalidation and cumulative dig/replan caps preserved. An unchanged retry or a
+reconnect alone earns no extra window. The optional diagnostics expose this
+proof and the last native navigation report. All 1,073 JavaScript checks passed,
+including the exact-corner regression and single-retry/cumulative-dig guards.

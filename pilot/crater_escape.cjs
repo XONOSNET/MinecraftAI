@@ -184,6 +184,15 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now(),goal,checkpoi
    activeMs:0,lastAt:now,startedAt:now,status:'escaping'};checkpoint();
  }
  if(r?.retryAt>now)return false;
+ // A corrected, actually verified footing can unblock a walking-only stall.
+ // Grant one new time window, retaining the cumulative dig cap and original
+ // route/terrain checks. Reconnects and unchanged retries earn no new budget.
+ if(r?.status==='deferred'&&r.activeMs>=BUDGET_MS&&(r.footingRetries||0)<1&&
+    t.pilotFootingRecovery?.verifiedAt>(r.deferredAt||0)&&
+    nav.standable(b,Math.floor(b.entity.position.x),Math.round(b.entity.position.y),Math.floor(b.entity.position.z))&&valid(t,b,state,r)){
+  r.footingRetries=(r.footingRetries||0)+1;r.activeMs=0;r.lastAt=now;r.status='escaping';
+  delete r.retryAt;checkpoint();
+ }
  if(!r||r.owner!==b.username||r.run!==state.run){
   const found=plan(t,b,state,{goal});if(!found)return false;
   r=t.wilderness.pilotCraterEscape={...found,owner:b.username,run:state.run,index:0,digs:0,replans:0,
@@ -192,7 +201,7 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now(),goal,checkpoi
  // Only adjacent execution ticks consume active budget; combat and reconnect
  // interruptions do not silently exhaust an otherwise safe prepared staircase.
  r.activeMs+=Math.min(2000,Math.max(0,now-r.lastAt));r.lastAt=now;
- const stop=reason=>{r.status='deferred';r.lastFailure=reason;r.retryAt=now+60000;motor.pause();t.message=reason;checkpoint();return true;};
+ const stop=reason=>{r.status='deferred';r.lastFailure=reason;r.deferredAt=now;r.retryAt=now+60000;motor.pause();t.message=reason;checkpoint();return true;};
  if(r.activeMs>=BUDGET_MS||r.digs>=MAX_DIGS)return stop('Crater escape reached its bounded work budget');
  const replan=()=>{
   if(r.replans>=MAX_REPLANS)return false;

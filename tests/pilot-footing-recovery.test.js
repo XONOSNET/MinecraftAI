@@ -27,3 +27,15 @@ test('unloaded or unsupported neighboring cells never produce a movement request
  for(const name of [null,'air','water','lava']){const f=fixture();f.b.blockAt=p=>name===null?null:
   {name,position:p,boundingBox:'empty',getProperties:()=>({})};assert.equal(await f.tick(),false);assert.equal(f.walks.length,0);}
 });
+
+test('an exact block corner prefers its same-height support over the equally near hole below',async()=>{
+ const f=fixture();f.b.entity.position.set(0,64,0);
+ const nav=require('../controller/field_navigation'),goal=[-.5,64.1,.5];
+ const plan=nav.route(f.b,goal,3,64,true,{bounds:f.state.world.bounds,reversible:true});
+ assert.equal(plan.reached,true);assert.equal(plan.path[0][1],64.1);
+ assert.equal(await recovery.tick(f.t,f.b,{},f.state,null,null,null,{now:1000}),true);
+ assert.equal(f.t.pilotFootingRecovery.verifiedAt,null);
+ const landing=f.t.pilotFootingRecovery.goal;f.b.entity.position.set(landing[0],Math.round(landing[1]),landing[2]);
+ assert.equal(await recovery.tick(f.t,f.b,{},f.state,null,null,null,{now:2000}),false);
+ assert.equal(f.t.pilotFootingRecovery.verifiedAt,2000);
+});

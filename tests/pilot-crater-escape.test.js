@@ -176,3 +176,23 @@ test('bounded budget, dig count and exhausted replans defer instead of blind ret
   assert.equal(f.calls.some(c=>c[0]==='walk'),false);
  }
 });
+
+test('only newly verified footing earns one bounded retry, without restoring dig allowance',async ctx=>{
+ ctx.mock.method(access,'dig',async()=>false);
+ for(const proven of [false,true]){
+  const f=fixture(),p=escape.plan(f.t,f.b,f.state,f.options);
+  const r=f.t.wilderness.pilotCraterEscape={...p,owner:f.b.username,run:f.state.run,index:0,status:'deferred',
+   lastAt:1000,activeMs:escape.BUDGET_MS,digs:2,replans:0,retryAt:5000,deferredAt:1000};
+  if(proven)f.t.pilotFootingRecovery={verifiedAt:2000};
+  await escape.tick(f.t,f.b,f.motor,f.state,null,null,null,{...f.options,now:6000});
+  assert.equal(r.digs,2);
+  if(!proven){assert.equal(r.status,'deferred');assert.equal(r.footingRetries,undefined);}
+  else {
+   assert.equal(r.footingRetries,1);assert.ok(r.activeMs<escape.BUDGET_MS);
+   r.status='deferred';r.activeMs=escape.BUDGET_MS;r.retryAt=0;r.deferredAt=6000;
+   f.t.pilotFootingRecovery.verifiedAt=7000;
+   await escape.tick(f.t,f.b,f.motor,f.state,null,null,null,{...f.options,now:8000});
+   assert.equal(r.activeMs,escape.BUDGET_MS+2000);assert.equal(r.footingRetries,1);assert.equal(r.status,'deferred');
+  }
+ }
+});

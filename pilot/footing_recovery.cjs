@@ -4,12 +4,17 @@ const {privatePlotCell}=require('../controller/world_navigation');
 // A real grounded body may overlap a supported ledge while its centre cell
 // has no floor. Use the existing route planner's checked start normalization,
 // never fabricate footing or move through a newly ignored hazard.
-async function tick(t,b,motor,state,api,scan,tasks){
+async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
  if(!t.wilderness||t.wilderness.burrow||t.wilderness.mine&&!['done','approach'].includes(t.wilderness.mine.stage)||
     t.resourceAccess?.column?.length||b.health<=0||b.isSleeping||!b.entity?.onGround||
     b.entity.isInWater||b.entity.isInLava)return false;
  const p=b.entity.position,q=p.floored(),y=Math.round(p.y),bounds=state.world.bounds;
- if(nav.standable(b,q.x,y,q.z))return false;
+ if(nav.standable(b,q.x,y,q.z)){
+  const proof=t.pilotFootingRecovery;
+  if(proof&&!proof.verifiedAt&&p.distanceTo(new Vec3(...proof.goal))<1)
+   proof.verifiedAt=now;
+  return false;
+ }
  if(require('../controller/shelter_policy').threats(b).length)return false;
  const forbidden=v=>(t.campPlots||[]).some(h=>h!==t.plot&&!(h.x===t.plot?.x&&h.z===t.plot?.z)&&privatePlotCell(v,h));
  const choices=[];
@@ -26,6 +31,7 @@ async function tick(t,b,motor,state,api,scan,tasks){
   if(!proof.reached)continue;
   const moved=await t.walk(b,motor,goal,state,api,scan,tasks);
   if(moved===false)continue;
+  t.pilotFootingRecovery={goal:[...goal],requestedAt:now,verifiedAt:null};
   t.message='Regaining checked solid footing beside the respawn ledge';return true;
  }
  return false;

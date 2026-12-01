@@ -652,7 +652,7 @@ class PilotLife {
       if(require('../controller/air_escape').tick(t,b,this.motor,this.frame)){this.lastMode='survival';this.message=t.message;return this.status();}
       if(await this.defendContact())return this.status();
       if(now<(this.spawnReadyAt||0)){this.motor.pause();this.message='Waiting for post-respawn chunks and footing';return this.status();}
-      if(this.recovering&&await require('./footing_recovery.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks)){
+      if(this.recovering&&await require('./footing_recovery.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,{now})){
         this.currentGoal='recover';this.currentStatus='working';this.lastMode='recovery';this.message=t.message;
         this.save();return this.status();
       }

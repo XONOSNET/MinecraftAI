@@ -51,7 +51,8 @@ function route(bot,goal,radius=48,maxNodes=4096,avoidPlayers=false,options={}){
   // landing instead of sending it back toward the previous stair's center.
   const candidates=[];if(stand(start[0],start[1]-1,start[2]))candidates.push([start[0],start[1]-1,start[2]]);
   for(const [dx,dz] of DIRECTIONS)for(const dy of HEIGHTS){const n=[start[0]+dx,start[1]+dy,start[2]+dz];if(stand(...n))candidates.push(n);}
-  candidates.sort((a,b)=>Math.hypot(a[0]+.5-p.x,a[2]+.5-p.z)-Math.hypot(b[0]+.5-p.x,b[2]+.5-p.z));
+  candidates.sort((a,b)=>Math.hypot(a[0]+.5-p.x,a[2]+.5-p.z)-Math.hypot(b[0]+.5-p.x,b[2]+.5-p.z)||
+   Math.abs(a[1]-p.y)-Math.abs(b[1]-p.y));
   if(!candidates.length)return {path:[],expanded:0,message:'Waiting for safe solid ground and loaded terrain'};
   start=candidates[0];escape=[start[0]+.5,start[1]+.1,start[2]+.5];
  }

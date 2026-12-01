@@ -432,6 +432,7 @@ class PilotSupervisor {
           res.setHeader('Content-Type','application/json');res.end(JSON.stringify({position:b.entity.position.toArray(),on_ground:b.entity.onGround,
             in_water:b.entity.isInWater,standable:nav.standable(b,q.x,Math.round(b.entity.position.y),q.z),cells,
             goal,route:{reached:route.reached,path:route.path,waiting:route.waiting_for_ground,message:route.message,expanded:route.expanded},
+            footing_recovery:t.pilotFootingRecovery||null,navigation:t.lastNavigation||null,
             escape:require('./crater_escape.cjs').plan(t,b,this.life.frame)}));return;
         }
         if(req.method==='POST' && url.pathname==='/risk') {
