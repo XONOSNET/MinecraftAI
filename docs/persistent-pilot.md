@@ -727,3 +727,27 @@ The final landing/tree-scan changes were then reloaded with the resident's actua
 local burrow and world state preserved. Local samples are in
 `logs/committed-departure-live.json`, with checks in
 `logs/committed-departure-js-tests.txt`.
+
+### Incidental copper pickup blocking burrow departure
+
+The resident was sealed at [175.43,67,-136.48], health20, carrying one copper
+ingot plus incidental drops and no wood. The risk policy classified any metal
+as a valuable mined load, so that single ingot disabled the configured aggressive
+night departure. This was an inventory-policy hold, not failed native climbing.
+
+One to seven ordinary copper ingots now remain low stakes; eight or more form a
+protected reserve, including split stacks. Copper ores/raw copper/blocks, other
+metals and gems, enchanted items, equipment and existing supply thresholds keep
+their protection. The actual pickup is retained. This affects the resident's
+opt-in policy only; ordinary training clients have no such hook. Creeper, loaded
+footing, roof, real exit dirt and other physical departure guards are unchanged.
+
+All 1,100 JS checks passed, including reserve boundaries, mixed stacks, protected
+ores/equipment and a clear aggressive night departure with one ingot that still
+refuses a nearby creeper. After reloading only the resident service, live revision
+`73928b1c8b4339d9` opened/reclaimed its owned roof/lip, collected two real dirt,
+climbed from Y67 to Y69 and resumed a checked wood-search leg about218 blocks
+from its home site. Health remained20, deaths1921, and the copper was retained.
+This confirms that departure, not wood acquisition or improved survival rates.
+Evidence remains local in `logs/pilot-copper-burrow-before.json`,
+`logs/pilot-copper-burrow-live.json` and `logs/pilot-copper-burrow-js-tests.txt`.

@@ -71,6 +71,17 @@ test('a normal night departure can leave distant archers behind without authoriz
  f.setProfile('adaptive');assert.equal(f.assess({exitOnly:true,position:[.5,66,.5]}).allow_burrow_exit,false);
 });
 
+test('one incidental copper ingot no longer vetoes a clear aggressive burrow departure at night',()=>{
+ const f=fixture();f.t.wilderness.burrow={stage:'hidden'};
+ const copper={name:'copper_ingot',count:1};f.items.push(copper);
+ const exit={exitOnly:true,position:[.5,66,.5]};
+ let answer=f.assess(exit);assert.equal(answer.mode,'work');assert.equal(answer.allow_burrow_exit,true);
+ assert.equal(copper.count,1,'the carried pickup is retained, not discarded to force low stakes');
+ copper.count=8;answer=f.assess(exit);assert.equal(answer.allow_burrow_exit,false);
+ copper.count=1;f.enemy('creeper',4,2,66);answer=f.assess(exit);
+ assert.equal(answer.mode,'cover');assert.equal(answer.allow_burrow_exit,false,'nearby creeper still blocks opening');
+});
+
 test('close supported threats can motivate departure, but physical and valuable-load checks still veto it',()=>{
  const f=fixture();f.t.wilderness.burrow={stage:'hidden'};
  f.enemy('zombie',3,2,66);f.enemy('skeleton',4,3,66);f.enemy('spider',5,4,66);

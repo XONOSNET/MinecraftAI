@@ -52,13 +52,20 @@ function inventoryValue(items=[],slots=[],options={}){
  if(!Array.isArray(items)){unknown=true;items=[];}if(!Array.isArray(slots)){unknown=true;slots=[];}
  for(const item of items)add(item,item?.slot);
  for(const slot of [5,6,7,8,45])add(slots[slot],slot);
- let wood=0,logs=0,meals=0,armor=0,metal=0,advancedTools=0,stations=0,torches=0,wool=0,stone=0,score=0;
+ let wood=0,logs=0,meals=0,armor=0,metal=0,copperIngots=0,protectedMetal=0,advancedTools=0,stations=0,torches=0,wool=0,stone=0,score=0;
  const reasons=[];
  for(const [name,count]of stock){
   if(/_(log|wood)$/.test(name)){logs+=count;wood+=count*4;score+=count*4;}
   else if(name.endsWith('_planks')){wood+=count;score+=count;}
   if(/_(helmet|chestplate|leggings|boots)$/.test(name)){armor+=count;score+=count*64;}
-  if(/^(?:(?:deepslate_)?(?:iron|gold|copper|diamond|emerald|lapis|redstone)_ore|(?:raw_)?(?:iron|gold|copper)_(?:ingot|nugget|block)|(?:diamond|emerald|netherite|lapis|redstone)_block|raw_iron|raw_gold|raw_copper|diamond|emerald|netherite_ingot|netherite_scrap|ancient_debris)$/.test(name)){metal+=count;score+=count*64;}
+  if(/^(?:(?:deepslate_)?(?:iron|gold|copper|diamond|emerald|lapis|redstone)_ore|(?:raw_)?(?:iron|gold|copper)_(?:ingot|nugget|block)|(?:diamond|emerald|netherite|lapis|redstone)_block|raw_iron|raw_gold|raw_copper|diamond|emerald|netherite_ingot|netherite_scrap|ancient_debris)$/.test(name)){
+   metal+=count;
+   // A drowned can drop one copper ingot during basic survival. A small
+   // incidental pickup is not a mined reserve worth abandoning all night work
+   // for. Keep real ores, other metals/gems and eight-plus copper protected.
+   if(name==='copper_ingot'){copperIngots+=count;score+=count*4;}
+   else{protectedMetal+=count;score+=count*64;}
+  }
   if(/^(iron|golden|diamond|netherite)_(sword|axe|pickaxe|shovel|hoe)$/.test(name)||
      ['shield','bow','crossbow','trident','elytra','totem_of_undying','enchanted_book','shears','flint_and_steel','fishing_rod',
       'golden_apple','enchanted_golden_apple','nether_star','beacon','ender_pearl','blaze_rod'].includes(name)||
@@ -72,11 +79,11 @@ function inventoryValue(items=[],slots=[],options={}){
  if(unknown)reasons.push('carried inventory is not fully known');
  if(enchantments){reasons.push('enchanted equipment');score+=enchantments*64;}
  if(wood>=config.valuableLogs*4)reasons.push('a valuable load of building wood');
- if(armor)reasons.push('armor');if(metal)reasons.push('mined metal or gems');if(advancedTools)reasons.push('valuable tools or shield');
+ if(armor)reasons.push('armor');if(protectedMetal||copperIngots>=8)reasons.push('mined metal or gems');if(advancedTools)reasons.push('valuable tools or shield');
  if(stations)reasons.push('home equipment');if(meals>=8)reasons.push('a food reserve');if(torches>=16)reasons.push('a lighting reserve');
  if(wool>=3)reasons.push('bed materials');if(stone>=32)reasons.push('a building-stone reserve');
  return {stakes:reasons.length?'valuable':'low',expendable:reasons.length===0,value:Math.min(1000000,score),
-  logs,wood,meals,armor,metal,advancedTools,stations,torches,wool,stone,enchantments,reasons};
+  logs,wood,meals,armor,metal,copperIngots,advancedTools,stations,torches,wool,stone,enchantments,reasons};
 }
 
 function decide(observation,options={}){

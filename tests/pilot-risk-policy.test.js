@@ -70,6 +70,19 @@ test('a low-stakes living bot can defend with empty hands at low health and hung
  assert.equal(f.b.health,2);assert.equal(f.items.length,0,'policy cannot supply equipment or health');
 });
 
+test('incidental copper ingots do not become a protected mined reserve until eight are actually carried',()=>{
+ for(const count of [1,7,8,16]){
+  const value=policy.inventoryValue([{name:'copper_ingot',count}]);
+  assert.equal(value.metal,count);assert.equal(value.copperIngots,count);
+  assert.equal(value.expendable,count<8);assert.equal(value.stakes,count<8?'low':'valuable');
+ }
+ const split=policy.inventoryValue([{name:'copper_ingot',count:4,slot:9},{name:'minecraft:copper_ingot',count:4,slot:10}]);
+ assert.equal(split.expendable,false,'split stacks still form a protected reserve');
+ for(const item of [{name:'copper_ore',count:1},{name:'raw_copper',count:1},{name:'copper_block',count:1},
+   {name:'iron_ingot',count:1},{name:'copper_ingot',count:1,enchants:[{name:'unbreaking',lvl:1}]}])
+  assert.equal(policy.inventoryValue([item]).expendable,false,item.name);
+});
+
 test('holding a real nonweapon still uses its native held-item path for an expendable punch',()=>{
  const f=fixture({items:[{name:'dirt',count:8}]});f.b.heldItem={name:'dirt',count:8};f.enemy();
  const result=f.assess();assert.equal(result.mode,'fight');assert.equal(result.engagement.unarmed,true);
