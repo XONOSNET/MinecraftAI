@@ -751,3 +751,9 @@ from its home site. Health remained20, deaths1921, and the copper was retained.
 This confirms that departure, not wood acquisition or improved survival rates.
 Evidence remains local in `logs/pilot-copper-burrow-before.json`,
 `logs/pilot-copper-burrow-live.json` and `logs/pilot-copper-burrow-js-tests.txt`.
+
+The remainder of that same live watch did not sustain survival: after the
+verified full-health climb, health fell to18 during surface travel, followed by
+death1922 and an actual respawn. The next sample showed resumed resource travel
+without an active burrow, health14.17. The classification fix released the
+observed shelter hold; it did not solve the subsequent surface survival failure.
