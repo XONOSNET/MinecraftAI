@@ -431,3 +431,23 @@ now includes its native player-list modes in camera-only telemetry. The camera
 uses these fresh modes to preserve/restore the viewer without creating a
 training client or using training assignments. Waiting for a viewer mode no
 longer freezes the selected resident's status titles. No mode is guessed.
+
+Live deployment verified resident revision `a4679e307daf3dc8`, Paper ready,
+HomeAI01 connected in the same world/player UUID scope, aggressive risk settings
+preserved, the camera following Xonosnet using native spectator-mode evidence,
+and no fresh training clients with automatic training intentionally paused.
+The in-game display was visually checked: short blue summary, numbered detail
+line, and the continuing observed-day total were readable. One actual failed
+route outcome had been recorded and survived the follow-up camera deployment;
+this verifies experience retention, not improved resource yield. No saplings
+were carried or planted at verification. Normal deaths after reconnection still
+drop inventory; supplies were verified retained on the initial reconnect before
+subsequent native deaths. The deployments used saved supervisor/server restarts
+because the observer code runs in the Minecraft-owning service. Local before,
+after and check records are in `logs/pilot-experience-*` and
+`logs/pilot-camera-independent-before.json`.
+
+The resident's `/step` implementation still executes `payload.teacher` from the
+reference controller. Its patch-value learner does not edit neural tensors.
+Editing production policy checkpoints alone would not change this resident's
+actions until an explicitly evaluated neural decision path is connected.
