@@ -142,6 +142,9 @@ function freshTeacher(b, frame, saved={}, now=Date.now()) {
     t.phase='gather';
   }
   const oldMine=saved.construction?.mine;
+  const oldEscape=saved.construction?.craterEscape;
+  if(oldEscape?.owner===b.username&&oldEscape.run===frame.run&&Array.isArray(oldEscape.path)&&oldEscape.path.length<=64)
+    t.wilderness.pilotCraterEscape={...plain(oldEscape),lastAt:now};
   if(oldMine?.path?.length && oldMine.path.length<=80 && oldMine.owner===b.username && oldMine.run===frame.run) {
     const distance=Math.min(...oldMine.path.map(v=>p.distanceTo(new Vec3(...v))));
     if(distance<4 && p.y<oldMine.entry[1]-.5) {
@@ -187,6 +190,7 @@ class PilotLife {
   constructor(bot,motor,store,options={}) {
     this.bot=bot;this.motor=motor;this.store=store;this.clock=options.clock||Date.now;
     this.scan=options.scan||require('../controller/perception').scan;
+    this.combatSettings=options.combatSettings;
     this.tasks=options.tasks||require('../controller/tasks');this.remote=options.api||(async(path,data)=>({action:data.teacher}));
     const saved=store.snapshot();
     this.run='pilot-'+crypto.createHash('sha256').update(saved.worldKey+'\0'+saved.identity).digest('hex').slice(0,24);
@@ -195,7 +199,7 @@ class PilotLife {
     this.frame={run:this.run,mode:'teacher',world:{...options.world,bounds:[...bounds],index:0,count:1,driver:'teacher',prepared:false,
       mission:'first_night',time_budget_seconds:3600,first_night:{id:3,hostiles:true,trees:false,stations:false,prepared:false,watch_until_sunrise:true},
       lessons:[],memory:saved.construction?.memory||{}}};
-    this.teacher=freshTeacher(bot,this.frame,saved);
+    this.teacher=freshTeacher(bot,this.frame,saved,this.clock());
     this.generation=0;this.operationGeneration=0;this.dead=!!saved.recovery.awaitingRespawn;
     this.recovering=!!saved.recovery.required||this.dead||(saved.recovery.required===undefined&&
       saved.recovery.phase==='recovering'&&saved.recovery.respawn?.fromDeath===true);
@@ -281,7 +285,7 @@ class PilotLife {
     this.recoveryOrigin=this.recovering?Math.min(this.clock(),this.store.snapshot().recovery.death?.at??this.clock()):this.clock();
     this.bedProof=null;this.loot=null;this.progressAt=this.clock();this.lastSignature=null;
     this.ignoredLoot.clear();this.lootBudgetAt=null;this.seenCells.clear();this.sessionMilestones.clear();
-    this.teacher=freshTeacher(this.bot,this.frame,this.store.snapshot());
+    this.teacher=freshTeacher(this.bot,this.frame,this.store.snapshot(),this.clock());
     this.discardRemoteBurrow();
     this.currentGoal=this.recovering?'recover':this.currentGoal;
     this.spawnReadyAt=this.clock()+1500;this.currentStatus='recovering';this.message='Rechecking actual respawn position and inventory';
@@ -424,6 +428,7 @@ class PilotLife {
         backoff:plain(this.backoff),memory:t.wilderness?.memory.snapshot()||{},mine:trackedMine(t.wilderness?.mine),
         homeReturn:plain(this.homeReturn),woolBudget:this.woolBudget?plain(this.woolBudget):null,
         pilotWorkbench:t.wilderness?.pilotWorkbench?plain(t.wilderness.pilotWorkbench):null,
+        craterEscape:t.wilderness?.pilotCraterEscape?plain(t.wilderness.pilotCraterEscape):null,
         burrow:trackedBurrow(t.wilderness?.burrow),intendedFeatures:[...new Set([...(d.construction.intendedFeatures||[]),
           ...['chest','furnace','torch'].filter(k=>view?.[k]),...(view?.bed?['bed_home']:[])])],
         workPhase:this.resumePhase,planner:Object.fromEntries(['prebuildLighting','earlyLighting','lightingPrepared','resume','coverResume','forageResume','fuelTrip']
@@ -625,9 +630,10 @@ class PilotLife {
     this.pendingMetrics.activeMilliseconds=(this.pendingMetrics.activeMilliseconds||0)+elapsed;
     const activityKey=this.lastMode==='shelter_watch'?'shelterWatchMilliseconds':this.lastMode==='travel'?'travelMilliseconds':'workMilliseconds';
     this.pendingMetrics[activityKey]=(this.pendingMetrics[activityKey]||0)+elapsed;
-    if(now<(this.spawnReadyAt||0)){this.motor.pause();this.message='Waiting for post-respawn chunks and footing';return this.status();}
     try {
       if(require('../controller/air_escape').tick(t,b,this.motor,this.frame)){this.lastMode='survival';this.message=t.message;return this.status();}
+      if(await this.defendContact())return this.status();
+      if(now<(this.spawnReadyAt||0)){this.motor.pause();this.message='Waiting for post-respawn chunks and footing';return this.status();}
       if(t.wilderness.burrow)revalidateLegacyBurrow(b,t.wilderness.burrow);
       const failure=this.burrowFailure;
       if(failure&&failure.burrow===t.wilderness.burrow&&now<failure.until&&
@@ -657,6 +663,7 @@ class PilotLife {
       }
       if(this.homeView.torch||count(b,'torch')>=10)t.wilderness.lightingKitReady=true;
       this.progress();
+      if(await this.escapeCrater())return this.status();
       const exposure=shelter.assess(b,this.frame.world,t),danger=exposure.mode!=='work';
       if(danger||t.wilderness.burrow||SAFETY.has(t.phase)||this.woolBudget?.pending||this.woolBudget?.needsUsefulFallback) {
         this.rememberShelter();
@@ -751,11 +758,53 @@ class PilotLife {
     } catch(error) {
       this.motor.pause();
       if(generation!==this.generation||error.code==='PILOT_LIFE_CHANGED')return this.status();
+      if(this.combatPreemptedAt&&this.clock()-this.combatPreemptedAt>=0&&this.clock()-this.combatPreemptedAt<3000&&/digging (?:aborted|interrupted|cancelled)/i.test(error.message)) {
+        this.message='Interrupted excavation to defend against a nearby monster';return this.status();
+      }
       burrow.captureFailure(t,b,error);this.defer(this.currentGoal,error.message);this.save(true);
       const s=t.wilderness.burrow,signature=s&&burrowFailureSignature(b,s);
       if(signature)this.burrowFailure={burrow:s,signature,until:this.clock()+2000};
     }
     return this.status();
+  }
+
+  closeDefenseOptions() {return {settings:this.combatSettings,now:this.clock()};}
+  async escapeCrater() {
+    const t=this.teacher,b=this.activeBot||this.bot,crater=require('./crater_escape.cjs'),generation=this.generation;
+    if(!this.recovering&&!t.wilderness.pilotCraterEscape)return false;
+    const handled=await crater.tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,
+      {now:this.clock(),checkpoint:()=>this.save(true)});
+    if(generation!==this.generation)return true;
+    const r=t.wilderness.pilotCraterEscape;
+    if(r?.status==='complete'&&!r.recoveryConsumed&&crater.verifiedExit(t,b,this.frame)) {
+      r.recoveryConsumed=true;this.recovering=false;
+      if(SAFETY.has(t.phase))t.phase='gather';
+      t.wilderness.shelterWatch=false;delete t.wilderness.resume;delete t.wilderness.coverResume;
+      this.store.transact(d=>{
+        d.recovery.required=false;d.recovery.phase='resuming_work_after_escape';
+        d.recovery.lastOutcome={outcome:'checked_crater_exit',at:this.clock(),position:point(b.entity.position),homeVerified:false};
+        d.metrics.verifiedCraterExits=(d.metrics.verifiedCraterExits||0)+1;
+      },{kind:'crater_exit_verified',position:point(b.entity.position),digs:r.digs});
+    }
+    if(handled){this.currentGoal='escape_crater';this.currentStatus='working';this.lastMode='recovery';this.message=t.message;this.save();}
+    return handled;
+  }
+  requestCombatPreempt() {
+    if(this.dead||this.bot.health<=0||!this.bot.targetDigBlock||!this.combatSettings)return false;
+    const close=require('./close_defense.cjs');
+    if(!close.candidate(this.teacher,this.bot,this.frame,this.closeDefenseOptions()))return false;
+    this.combatPreemptedAt=this.clock();this.bot.stopDigging();return true;
+  }
+  async defendContact() {
+    if(this.dead||this.bot.health<=0||!this.combatSettings)return false;
+    const generation=this.generation,b=this.scopedBot(generation);
+    this.operationGeneration=generation;this.activeBot=b;
+    const handled=await require('./close_defense.cjs').tick(this.teacher,b,this.motor,this.frame,this.closeDefenseOptions());
+    if(handled&&generation===this.generation){
+      this.currentGoal='survival';this.currentStatus='working';this.lastMode='combat';
+      this.message=this.teacher.message;this.save();
+    }
+    return handled;
   }
 }
 

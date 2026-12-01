@@ -257,7 +257,7 @@ class PilotSupervisor {
             const {PilotLife}=require('./life.cjs');
             const spawn=point(world.spawn),half=Math.min(240,(world.border_size||512)/2-8);
             const bounds=[spawn[0]-half,spawn[0]+half,spawn[2]-half,spawn[2]+half];
-            this.life=new PilotLife(bot,motor,this.store,{world,bounds,api:(route,payload)=>this.api(route,payload,generation),scan:require('../controller/perception').scan,tasks:require('../controller/tasks')});
+            this.life=new PilotLife(bot,motor,this.store,{world,bounds,combatSettings:()=>this.control.risk,api:(route,payload)=>this.api(route,payload,generation),scan:require('../controller/perception').scan,tasks:require('../controller/tasks')});
             require('../controller/survival_observations').attach(bot,()=>this.bot===bot&&this.life?this.life.teacher:{});
           }
           // Read back the server's own inventory before trusting cached client
@@ -373,6 +373,14 @@ class PilotSupervisor {
     catch(e) {this.reason=e.message;this.event('decision_error',{reason:e.message});this.motor?.pause();}
     finally {if(generation===this.generation)this.busy=false;}
   }
+  async contactDefense() {
+    if(!this.ready||!this.life||!this.bot||!this.control.enabled||this.resourceHold)return;
+    if(this.busy){this.life.requestCombatPreempt();return;}
+    this.busy=true;this.pendingSince=Date.now();const generation=this.generation;
+    try{await this.life.defendContact();}
+    catch(e){if(e.code!=='PILOT_LIFE_CHANGED'){this.reason=e.message;this.event('contact_defense_error',{reason:e.message});}}
+    finally{if(generation===this.generation)this.busy=false;}
+  }
   status() {
     const state=this.store?.snapshot(),life=this.life?.status?.() || null;
     return {enabled:this.control.enabled,identity:this.options.identity,world_name:this.options.world,world_uuid:this.control.world_uuid,updated_at_ms:Date.now(),
@@ -418,7 +426,8 @@ class PilotSupervisor {
     this.server.listen(port,'127.0.0.1');
     let pulsing=false;
     this.timers.push(setInterval(()=>{if(pulsing)return;pulsing=true;this.pulse().catch(e=>this.event('supervisor_error',{reason:e.message})).finally(()=>{pulsing=false;});},500));
-    this.timers.push(setInterval(()=>this.decision(),200));return this;
+    this.timers.push(setInterval(()=>this.decision(),200));
+    this.timers.push(setInterval(()=>this.contactDefense(),50));return this;
   }
   async close({preserveEnabled=true}={}) {
     this.closing=true;for(const timer of this.timers)clearInterval(timer);

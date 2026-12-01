@@ -280,3 +280,31 @@ For the continuing demonstration, the read-only bounded observer is:
 It never rescues, restarts or pauses the resident. It stops on seven connected,
 observed Minecraft days, an intentional pilot pause, or its elapsed limit.
 Seven clock days alone do not prove that all lifecycle acceptance checks passed.
+
+## Contact defense and crater recovery
+
+Aggressive, low-stakes residents have a separate stationary defense path for
+visible nonexplosive attackers already within native reach. A blocked retreat
+does not prevent that hit. The supervisor checks contact every 50 ms using the
+same serialized action ownership as the ordinary 200 ms planner. Empty-hand
+hits have a 500 ms minimum interval; weapon delays remain unchanged. Actual
+range, sight, held equipment, safe loaded body/support and fresh carried value
+are checked before and after native re-aim. A short knockback can retain attack
+permission without granting any walking or jumping permission. Water/air
+escape keeps priority. An incoming attacker can abort unfinished excavation;
+its confirmed stair progress is retained for resumption.
+
+After a trapped respawn, the pilot can plan a complete excavation staircase to
+already loaded natural ground with a checked route toward its home approach.
+It clears only approved earth or ordinary rock, preserves stair supports and
+building ownership, and confirms actual digging and traversal. Empty hands may
+slowly break stone to escape, with no cobblestone drop or tool assumed.
+Recovery is bounded to 20 rises, 64 removals, three replans and 240 active
+seconds. Hazards, unloaded cells or a changed exit require refusal/replanning.
+The JSON operation is scoped to world/identity/run and persists with the other
+continuing state. Reconnecting rechecks the physical world before resuming.
+
+A verified crater exit resumes ordinary supply/home work and records an escape
+outcome. It grants no home, bed, lesson or model-training credit. These are
+controller recovery behaviors; the resident's open-world runs do not currently
+update neural weights. The separate simulation owns specialist weight training.

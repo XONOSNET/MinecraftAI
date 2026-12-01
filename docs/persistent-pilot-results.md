@@ -724,3 +724,89 @@ seeking around y53–54 near world spawn. Those physical guards were preserved;
 this observation is not proof of successful natural combat or home progress.
 See `logs/pilot-night-aggressive-live-followthrough.json`. No live healing,
 items, teleport or synthetic completion was supplied.
+
+## Crater recovery and repeated contact defense, December 1, 2026
+
+The user reported repeated deaths after spawning beside a zombie. Read-only
+inspection found the realm spawn at [-16, 69, -48] above an open 15-block drop
+onto stone at feet y54. The reachable crater bottom had 29 cells at y53–54
+and no existing one-block ascent to y55. The initial report showed death 491;
+the operator repair pause preserved 498 deaths, 497 respawns and zero useful
+goals. The world and counters were not reset. Recorded terrain establishes the
+trap but does not identify who or what originally excavated it.
+
+The older attack eligibility required a checked walking/withdrawal lane. That
+is inappropriate for a stationary native swing against an already reachable
+attacker. The opt-in contact module separates those permissions: fresh
+aggressive/low-stakes settings, actual inventory and a loaded dry collision-free
+body plus known support are required, but an escape lane is not. It reuses the
+native attack helper's aim, reach, sight, ownership and cooldown checks. A
+serialized 50 ms contact lane prevents the 200 ms planner or the post-respawn
+settling delay from withholding a ready hit. Empty-hand minimum delay is 500 ms;
+unopted behavior and weapon delays remain unchanged. Threat interruption aborts
+unfinished excavation and resumes its confirmed progress afterward.
+
+The escape module plans all supports, removals and a loaded natural exit before
+digging. In the saved crater it found 17 steps/removals (seven stone, nine dirt,
+one grass), estimated 80.55 seconds with empty hands. Confirmed native mining
+and walking preserve the original floors. The operation persists by owner/run
+and revalidates after reconnect. Bounds are 20 rises, 64 removals, three replans
+and 240 active seconds. Mid-leg movement is continued through a checked corridor
+instead of turning back to the previous cell center. A previously completed
+escape cannot suppress recovery from a later nonfatal trap at a higher altitude.
+
+Native V1 crater recovery **passed**: 17 removals, grounded exit at y62 after
+78.669 seconds, ten genuine dirt in inventory and resumed physical movement.
+Hand-broken stone supplied no cobblestone. No home or lesson was credited.
+The same block's original attack-interval gate failed: 21 attacks and 20 native
+health decreases left the eight-health player alive, but knockback kept the
+zombie out of reach between strikes, giving 1.016–1.950 second packet gaps.
+This overall V1 failure is preserved rather than relabeled a pass.
+
+V2's revised execution measurement was fixed before launch in
+`logs/pilot-crater-native-v2-protocol.json`: record every sampled ready/in-range
+opportunity, its native request latency and any invalidation, retain all raw
+intervals, require at least three confirmed hits and never send faster than the
+500 ms cadence. The eight-health empty-handed bot killed an ordinary released
+20-health zombie with **22 requests and 22 confirmed decreases**, stayed at
+eight health, and requested each observed valid opportunity within **0–4 ms**.
+Natural regeneration was disabled only in the supplied private fixture; no
+post-release healing or equipment was supplied. This is functional execution
+evidence, not a learned or statistical survival claim.
+
+V2 was **interrupted overall** during its later crater case when production
+began terrain restoration. The existing lifecycle guard stopped the fixture
+and verified process, port and world cleanup. V1 cleanup also passed. The
+separate continuing production realm received no setup commands or rescue.
+World geometry stays local at `logs/pilot-crater-geometry.json`; it is not a
+public fixture asset or a policy input. The actor reads the replicated native
+world through the same controller helpers.
+
+Code checks passed **1,042 JavaScript tests** and **636 Python tests**. Relevant
+checks cover repeated cadence, interrupted digging, state reload, changed or
+unsafe routes, unsupported terrain, real confirmation and incremental movement.
+HomeAI01 remains a controller-assisted resident: these experiences do not update
+its neural weights; simulation specialist training is separate.
+
+```powershell
+node --test tests/*.test.js
+.venv/Scripts/python.exe -m pytest -q
+.venv/Scripts/python.exe -m scripts.verify_pilot_crater --run --duration 480 --output logs/pilot-crater-native-v3
+```
+
+The native command requires the local archived terrain artifact and an unused
+evidence directory, and retains memory, lifecycle, restoration and cleanup gates.
+
+The subsequent clean **V3 combined run passed both cases**. The released zombie
+received 22 requests and 22 confirmed health decreases, died, and the player
+remained at eight health with zero deaths. All 22 sampled valid ready-hit
+opportunities requested an attack in 0–4 ms. This does not imply 500 ms landed
+hits: knockback can move a target outside native reach between opportunities.
+The crater case removed 17 actual blocks, reached its grounded exit at
+`[-17.61, 62, -50.48]` in **79.025 seconds**, held ten genuinely acquired dirt
+blocks and then resumed physical movement. No home or completed-goal credit was
+awarded. Both cases had zero deaths. The owner verified private process exit,
+closed Minecraft port and removed fixture worlds. Evidence is local at
+`logs/pilot-crater-native-v3/{owner-report,report}.json`; these are functional
+checks, not a randomized survival comparison. Production Paper and its four-bot
+training process remained running throughout this clean check.

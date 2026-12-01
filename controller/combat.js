@@ -2,7 +2,7 @@
 const {Vec3}=require('vec3'),critical=require('./critical_attack');
 const PASSIVE=new Set(['cow','pig','sheep','chicken','rabbit']);
 const isHunt=task=>task.combat_style==='hunt'||(!task.combat_style&&task.mobs?.length&&task.mobs.every(name=>PASSIVE.has(name)));
-function attackDelay(task){const w=task.weapon||'';const weapon=w.endsWith('_sword')?625:w==='wooden_axe'||w==='stone_axe'?1250:w==='iron_axe'?1112:w.endsWith('_axe')?1000:650;return Math.max(task.attack_delay_ms||0,weapon);}
+function attackDelay(task){const w=task.weapon||'';const weapon=task.pilot_close_defense===true&&task.weapon==null?500:w.endsWith('_sword')?625:w==='wooden_axe'||w==='stone_axe'?1250:w==='iron_axe'?1112:w.endsWith('_axe')?1000:650;return Math.max(task.attack_delay_ms||0,weapon);}
 
 const LABELS=['Approaching monster','Aiming left','Aiming right','Backing away for spacing','Guarding / waiting for cooldown','Equipping combat gear','Attacking monster'];
 const parts=[['helmet','head',5],['chestplate','torso',6],['leggings','legs',7],['boots','feet',8]];
@@ -72,7 +72,8 @@ async function interact(bot,task,sensed,runtime,action,permissions,now=Date.now(
  const enemy=sensed.enemy;
  if(!ownedTarget(enemy,task))return false;
  if(action===4&&equipment(bot,task).shield){await bot.lookAt(enemy.position.offset(0,.9,0),true);if(!bot.usingHeldItem)bot.activateItem(true);return true;}
- const canStrike=at=>ownedTarget(enemy,task)&&bot.health>0&&bot.heldItem?.name===task.weapon&&bot.entity.position.distanceTo(enemy.position)<=3&&visible(bot,enemy)&&at-(runtime.lastAttack??-Infinity)>=attackDelay(task);
+ const canStrike=at=>ownedTarget(enemy,task)&&bot.health>0&&bot.heldItem?.name===task.weapon&&bot.entity.position.distanceTo(enemy.position)<=3&&visible(bot,enemy)&&at-(runtime.lastAttack??-Infinity)>=attackDelay(task)&&
+  (task.pilot_close_defense!==true||typeof permissions.pilot_close_validate==='function'&&permissions.pilot_close_validate()===true);
  const readyToJump=bot.heldItem?.name===task.weapon&&bot.entity.position.distanceTo(enemy.position)<=2.7&&visible(bot,enemy)&&!isHunt(task)&&task.critical_hits!==false&&permissions.jump!==false&&now-(runtime.lastAttack??-Infinity)>=attackDelay(task)-400&&critical.safeJump(bot,task);
  if(action!==6||(!canStrike(now)&&!readyToJump))return false;
  let leap=null;

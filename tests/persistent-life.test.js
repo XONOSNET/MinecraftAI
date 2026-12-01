@@ -49,6 +49,42 @@ function quiet(ctx) {
   ctx.mock.method(firstNight,'interrupt',async()=>false);
 }
 
+test('point-blank defense runs before the post-respawn settling delay while air escape keeps first priority',async ctx=>{
+ const f=fixture(ctx);quiet(ctx);f.engine.combatSettings=()=>({enabled:true,profile:'aggressive'});
+ f.engine.spawnReadyAt=f.now+1500;let contacts=0;
+ ctx.mock.method(require('../pilot/close_defense.cjs'),'tick',async(t)=>{contacts++;t.message='Defending during respawn recovery';return true;});
+ await f.engine.tick();assert.equal(contacts,1);assert.equal(f.engine.message,'Defending during respawn recovery');
+ ctx.mock.method(require('../controller/air_escape'),'tick',()=>true);
+ await f.engine.tick();assert.equal(contacts,1);
+});
+
+test('combat cancellation of excavation keeps its operation and avoids a false stalled-goal reset',async ctx=>{
+ const f=fixture(ctx);quiet(ctx);f.items={oak_planks:4,wooden_axe:1,wooden_pickaxe:1};
+ f.engine.inspectStorage=async()=>false;f.engine.combatPreemptedAt=f.now;
+ f.engine.teacher.tick=async()=>{throw Error('Digging aborted');};
+ await f.engine.tick();assert.equal(f.store.snapshot().metrics.repeatedStalls,0);
+ assert.match(f.engine.message,/Interrupted excavation/);assert.equal(f.engine.teacher.phase,'night_food');
+});
+
+test('crater excavation progress survives the controller store reopen as a revalidated operation claim',ctx=>{
+ const f=fixture(ctx),record={owner:f.b.username,run:f.engine.run,origin:[-16,54,-48],goal:[-29.5,73.1,-66.5],
+  path:[],index:0,digs:2,replans:0,activeMs:16000,lastAt:0,status:'escaping'};
+ f.engine.teacher.wilderness.pilotCraterEscape=record;f.engine.save(true);
+ const next=f.make(open(f.filename,f.scope)),saved=next.teacher.wilderness.pilotCraterEscape;
+ assert.equal(saved.digs,2);assert.equal(saved.activeMs,16000);assert.equal(saved.lastAt,f.now);
+ assert.equal(next.store.snapshot().metrics.completedGoals,0);
+ f.store.update({construction:{craterEscape:{...record,owner:'OtherBot'}}});
+ assert.equal(f.make(open(f.filename,f.scope)).teacher.wilderness.pilotCraterEscape,undefined);
+});
+
+test('a previous completed escape cannot mask a later nonfatal trap above its old exit height',async ctx=>{
+ const f=fixture(ctx);f.engine.recovering=false;
+ f.engine.teacher.wilderness.pilotCraterEscape={status:'complete',recoveryConsumed:true,exit:[0,62,0]};
+ f.b.entity.position.y=63;let replans=0;
+ ctx.mock.method(require('../pilot/crater_escape.cjs'),'tick',async()=>{replans++;return false;});
+ assert.equal(await f.engine.escapeCrater(),false);assert.equal(replans,1);
+});
+
 test('an aggressive disposable resident can replenish food from its home at night while adaptive still watches',async ctx=>{
  for(const profile of ['adaptive','aggressive'])await ctx.test(profile,async child=>{
   const f=fixture(child);quiet(child);
