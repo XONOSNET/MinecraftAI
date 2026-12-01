@@ -173,6 +173,10 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now(),goal,checkpoi
   t.wilderness.burrow||t.wilderness.mine&&!['done','approach'].includes(t.wilderness.mine.stage)||t.resourceAccess?.column?.length)return false;
  let r=t.wilderness.pilotCraterEscape;
  if(r&&r.owner===b.username&&r.run===state.run&&r.status==='complete'){
+  // Walking down a surface step while gathering is not another crater fall.
+  // Keep completed recovery from repeatedly reclaiming ordinary work merely
+  // because the unfinished home is higher than the current resource patch.
+  if(b.entity.position.y>=r.exit[1]-2)return false;
   // A later fall/respawn is a new physical operation, while ordinary movement
   // along the verified surface route remains with the interrupted lesson.
   const next=plan(t,b,state,{goal});if(!next)return false;

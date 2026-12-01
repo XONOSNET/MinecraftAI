@@ -143,6 +143,9 @@ function freshTeacher(b, frame, saved={}, now=Date.now()) {
   }
   const oldMine=saved.construction?.mine;
   const oldEscape=saved.construction?.craterEscape;
+  const oldGather=saved.construction?.gatherExpedition;
+  if(oldGather?.run===frame.run&&Array.isArray(oldGather.anchor)&&oldGather.anchor.length===3)
+    t.wilderness.pilotGatherExpedition={...plain(oldGather),lastAt:now,progressAt:now};
   if(oldEscape?.owner===b.username&&oldEscape.run===frame.run&&Array.isArray(oldEscape.path)&&oldEscape.path.length<=64)
     t.wilderness.pilotCraterEscape={...plain(oldEscape),lastAt:now};
   if(oldMine?.path?.length && oldMine.path.length<=80 && oldMine.owner===b.username && oldMine.run===frame.run) {
@@ -238,6 +241,7 @@ class PilotLife {
         missing:this.homeView.missing.map(q=>({x:q.x,y:q.y,z:q.z,kind:q.kind})),unknown_blocks:this.homeView.unknown?.length||0,bed:this.homeView.bed,
         bed_registered:!!this.bedProof&&this.homeView.bed,table:this.homeView.table,chest:this.homeView.chest,
         furnace:this.homeView.furnace,torch:this.homeView.torch,door_closed:this.homeView.doorClosed}:null,
+      gathering:require('./gather_expedition.cjs').report(this.teacher),
       home_access:{...this.homeReturn,retryAt:this.backoff.return_home?.until||null},wool_budget:this.woolBudget};
   }
   scopedBot(generation) {
@@ -429,6 +433,7 @@ class PilotLife {
         homeReturn:plain(this.homeReturn),woolBudget:this.woolBudget?plain(this.woolBudget):null,
         pilotWorkbench:t.wilderness?.pilotWorkbench?plain(t.wilderness.pilotWorkbench):null,
         craterEscape:t.wilderness?.pilotCraterEscape?plain(t.wilderness.pilotCraterEscape):null,
+        gatherExpedition:t.wilderness?.pilotGatherExpedition?plain(t.wilderness.pilotGatherExpedition):null,
         burrow:trackedBurrow(t.wilderness?.burrow),intendedFeatures:[...new Set([...(d.construction.intendedFeatures||[]),
           ...['chest','furnace','torch'].filter(k=>view?.[k]),...(view?.bed?['bed_home']:[])])],
         workPhase:this.resumePhase,planner:Object.fromEntries(['prebuildLighting','earlyLighting','lightingPrepared','resume','coverResume','forageResume','fuelTrip']
@@ -737,7 +742,8 @@ class PilotLife {
             if(t.phase==='night_bootstrap')t.phase='gather';
             const localHarvest=t.phase==='gather',bootstrap=t.wilderness.bootstrap;
             if(localHarvest)t.wilderness.bootstrap=true;
-            try {await t.tick(b,this.motor,this.frame,this.api,this.scan,this.tasks);}
+            try {if(!await require('./gather_expedition.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,{now:this.clock()}))
+              await t.tick(b,this.motor,this.frame,this.api,this.scan,this.tasks);}
             finally {if(localHarvest)t.wilderness.bootstrap=bootstrap;}
           }
         }

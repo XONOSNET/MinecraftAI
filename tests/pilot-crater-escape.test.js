@@ -38,6 +38,13 @@ test('no escape owns ordinary work if an intact walking route already reaches ho
  assert.equal(escape.plan(f.t,f.b,f.state,f.options),null);
 });
 
+test('a completed exit does not reclaim gathering after ordinary one-block surface descent',async()=>{
+ const f=fixture();f.b.entity.position=new Vec3(.5,0,.5);
+ const r=f.t.wilderness.pilotCraterEscape={owner:f.b.username,run:f.state.run,status:'complete',exit:[1,1,0]};
+ assert.equal(await escape.tick(f.t,f.b,f.motor,f.state,null,null,null,f.options),false);
+ assert.equal(f.t.wilderness.pilotCraterEscape,r);assert.equal(f.calls.length,0);
+});
+
 test('unloaded, flooded, falling and foreign plot corridors fail closed',()=>{
  for(const name of [null,'water','lava','gravel','sand']){
   const f=fixture(),actual=f.b.blockAt;

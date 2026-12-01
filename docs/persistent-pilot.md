@@ -326,3 +326,36 @@ A verified crater exit resumes ordinary supply/home work and records an escape
 outcome. It grants no home, bed, lesson or model-training credit. These are
 controller recovery behaviors; the resident's open-world runs do not currently
 update neural weights. The separate simulation owns specialist weight training.
+
+### Gathering beyond a local loop
+
+The resident now keeps a pilot-only gathering expedition record. After 30 seconds
+without log acquisition while remaining within a 16-block local area, it selects
+a loaded surface patch 24–72 blocks away, using the existing reversible travel
+route checks. It retains that goal instead of switching targets every decision.
+Arrival refreshes the resource scan; blocked patches are deferred for two minutes,
+and visited patches are penalized. A leg has a 60-second active budget and a
+15-second physical-progress bound. Real reachable harvesting, fulfilled supply
+targets, water, active excavation, and survival still take priority. The record
+survives a supervisor reopen and is visible as `life.gathering` on `/status`.
+
+A completed crater escape no longer starts another escape merely because normal
+surface travel descends one or two blocks below its exit. A substantial new fall
+can still initiate checked recovery. This prevents an old home-directed escape
+from repeatedly reclaiming ordinary gathering.
+
+Verification: all 1,055 JavaScript checks passed, including committed destinations,
+blocked-patch avoidance, real acquisition/arrival handoff, safety preemption,
+unloaded/wet refusals, and completed-escape ownership. Only the pilot supervisor
+was reloaded; Paper PID132876, the four training clients, world/player UUIDs,
+aggressive settings, and production learning were preserved. The startup script
+was retried with a process-scoped execution policy after Windows rejected its
+first launch; the subsequent native world-rule check deferred once and then
+connected normally. No inventories or terrain were supplied or edited.
+
+The initial live follow-through moved beyond the observed local loop and then
+entered night shelter at approximately [37.49,62,-119.50], health13.33, with no
+additional observed deaths. It had not yet executed a gathering expedition or
+collected a log: danger/shelter owned that interval. Wider gathering and resource
+yield therefore remain unproven in the continuing world. Local ignored evidence
+is in `logs/pilot-gather-*.json` and `logs/pilot-gather-js-checks.log`.
