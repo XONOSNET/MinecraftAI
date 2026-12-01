@@ -701,3 +701,18 @@ test('restart after physical bed placement verifies native respawn before comple
   assert.notEqual(chooseGoal({...basic,pendingWoolRepair:true,bedVerified:false,
     backoff:{register_bed:{until:10000}},now:1000}).kind,'register_bed','native registration refusal backoff remains respected');
 });
+
+
+test('resident gathering experience and verified planting survive life reconstruction without reconnect rewards',ctx=>{
+  const f=fixture(ctx),learn=require('../pilot/gather_memory.cjs');
+  learn.blocked(f.engine.teacher,[32,64,32],f.now);
+  learn.observe(f.engine.teacher,f.b,{now:f.now,gathering:true});
+  f.engine.teacher.reforest={planted:3,attempts:4,nextCheck:f.now+99999,last:{item:'oak_sapling',position:[20,64,20],at:f.now}};
+  f.engine.save(true);
+  const restored=f.make(open(f.filename,f.scope));
+  assert.equal(restored.status().learning.updates,1);
+  assert.equal(restored.status().learning.active,null);
+  assert.equal(restored.status().reforestation.planted,3);
+  assert.equal(restored.teacher.reforest.nextCheck,0);
+  assert.ok(learn.penalty(restored.teacher,[32,64,32],f.now)>0);
+});

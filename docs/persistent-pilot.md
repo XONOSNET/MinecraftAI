@@ -387,3 +387,40 @@ learning604 remained unchanged; the persistent world/player UUIDs and aggressive
 risk settings were preserved. This proves recovery from the observed ledge,
 not completed homebuilding, harvesting or improved survival rates. Diagnostic,
 before/after and sampled live evidence remain local in `logs/pilot-footing-*`.
+
+### Experience-based gathering and forest renewal
+
+HomeAI01 now has a resident-local, tabular gathering value model. Executed
+patch visits record positive log inventory changes, active gathering time,
+damage, death and failed executed routes. The bounded, saved estimates influence
+which already-loaded, reversible exploration destinations are tried next.
+Proposed destinations and successful arrival earn no resource reward. Initial
+inventory, reconnect gaps, consumption and shelter time do not count as gains
+or empty gathering work. Estimates lose half their influence every thirty
+minutes so regrowth and changed terrain remain discoverable. At most 128 patch
+estimates and 64 recent outcomes are retained in the existing world/identity
+scoped state. This is adaptive gathering memory, not neural weight training or
+proof of improved survival. It cannot override movement or survival guards.
+
+During safe daylight outdoor work, the resident makes bounded eight-second
+pickup trips to visible naturally dropped saplings within ten blocks. Native
+verified planting can use successive carried saplings without requiring another
+log harvest between placements. The resident explicitly opts out of the old
+18-health threshold; nearby hostiles, cover/mining work, water, foreign plots,
+home buffers, tree spacing, unloaded cells and blocked growth space still
+preempt planting. Failed placements receive no credit. Counters and unfinished
+2x2 planting groups survive reconnects and deaths, but actual stock and sites
+are always rechecked. No supplies, trees, leaves or crater repairs are created
+by administration. Training callers keep their original planting defaults.
+
+The resident dashboard shows recorded outcomes, remembered patches, verified
+plantings and actual carried saplings. The in-game blue title contains only
+identity, short activity and vitals. A separate visible detail title wraps long
+explanations into numbered pages, changing every six seconds; the dashboard
+keeps the full explanation. These display changes do not affect policy inputs.
+
+Validation: 1,068 JavaScript checks and 637 Python checks passed, including
+serialization, changed destination preference after real route failure, guarded
+sapling collection, low-health resident planting, failed server verification,
+and narrow HUD detail paging. These are regression checks, not evidence of
+successful continuing-world reforestation or improved gathering yield.

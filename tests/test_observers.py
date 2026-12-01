@@ -752,7 +752,8 @@ def test_persistent_shoulder_uses_own_hud_and_personal_visibility(tmp_path):
     assert any('HomeAI01' in c and 'summon minecraft:item_display' in c for c in commands)
     assert 'effect give @a[name=Xonosnet,gamemode=spectator] minecraft:night_vision 30 0 true' in commands
     assert not any('effect give HomeAI01' in c or 'Wrong training stage' in c or 'Training pass' in c for c in commands)
-    assert any('Sheltering underground' in c for c in commands)
+    assert any('Shelter watch | HP 100% | Food 90%' in c for c in commands)
+    assert o.hud_commands['Xonosnet']['bossbar set lab:observer_xonosnet_state visible'].endswith(' true')
     assert any('Persistent open world | 1.50 observed days' in c for c in commands)
     roster=[c for c in commands if c.startswith('scoreboard players display name')]
     assert len(roster)==1 and 'HomeAI01' in roster[0] and 'Shelter watch' in roster[0]
@@ -814,3 +815,16 @@ def test_persistent_burrow_camera_uses_verified_exterior_and_restores_shoulder(t
     assert camera_framing(s,a)==('shoulder',3,3)
     a['camera_watch_height']=6.5;s['view']='first_person'
     assert camera_framing(s,a)==('first_person',3,3)
+
+
+def test_resident_details_wrap_without_losing_words_and_advance_slowly():
+    from lab.observers import resident_detail
+    message='Sheltering underground. Emergency burrow: waiting for daylight while a creeper remains above the shelter entrance.'
+    import textwrap
+    pages=textwrap.wrap(message,width=44)
+    output=[resident_detail(message,i*6) for i in range(len(pages))]
+    assert all(len(line)<=50 for line in output)
+    assert ' '.join(line.split('] ',1)[1] for line in output)==message
+    assert resident_detail(message,0)==resident_detail(message,5.99)
+    assert resident_detail(message,0)!=resident_detail(message,6)
+    assert resident_detail('Short status',100)=='Short status'

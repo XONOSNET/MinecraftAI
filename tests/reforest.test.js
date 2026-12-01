@@ -113,3 +113,22 @@ test('a safe outdoor travel opportunity briefly pauses to plant without extendin
  assert.equal(await forest.tick(t,b,motor,state,{now:100,random:()=>0,opportunity:true}),true);
  assert.equal(pauses,1);assert.equal(items[0].count,4);assert.equal(t.lastProgress,123);assert.equal(t.phase,'gather');
 });
+
+test('resident explicitly replants successive carried saplings at low health without pretending primary progress',async ctx=>{
+ const {t,b,state,motor,items}=fixture(ctx);b.health=7;b.food=15;motor.pause=()=>{};
+ assert.equal(await forest.tick(t,b,motor,state,{now:100,random:()=>0,opportunity:true}),false);
+ assert.equal(await forest.tick(t,b,motor,state,{now:6000,random:()=>0,opportunity:true,resident:true}),true);
+ assert.equal(await forest.tick(t,b,motor,state,{now:19000,random:()=>0,opportunity:true,resident:true}),true);
+ assert.equal(t.reforest.planted,2);assert.equal(items[0].count,3);assert.equal(t.lastProgress,123);
+});
+
+test('resident planting still refuses monsters, water and failed native verification',async ctx=>{
+ const {t,b,state,motor}=fixture(ctx);motor.pause=()=>{};b.health=7;
+ b.entities={1:{name:'creeper',position:b.entity.position.offset(0,0,5)}};
+ assert.equal(await forest.tick(t,b,motor,state,{now:100,resident:true,opportunity:true}),false);
+ b.entities={};b.entity.isInWater=true;
+ assert.equal(await forest.tick(t,b,motor,state,{now:6000,resident:true,opportunity:true}),false);
+ b.entity.isInWater=false;b._genericPlace=async()=>{};
+ assert.equal(await forest.tick(t,b,motor,state,{now:12000,resident:true,opportunity:true}),false);
+ assert.equal(t.reforest.planted,0);assert.equal(b.listenerCount('blockUpdate'),0);
+});

@@ -144,6 +144,12 @@ function freshTeacher(b, frame, saved={}, now=Date.now()) {
   const oldMine=saved.construction?.mine;
   const oldEscape=saved.construction?.craterEscape;
   const oldGather=saved.construction?.gatherExpedition;
+  if(saved.construction?.gatherMemory?.version===1){
+    t.pilotGatherMemory=plain(saved.construction.gatherMemory);
+    // Offline time, missing observations and reconnect inventory are not work.
+    t.pilotGatherMemory.active=null;
+  }
+  if(saved.construction?.reforest)t.reforest={...plain(saved.construction.reforest),nextCheck:0};
   if(oldGather?.run===frame.run&&Array.isArray(oldGather.anchor)&&oldGather.anchor.length===3)
     t.wilderness.pilotGatherExpedition={...plain(oldGather),lastAt:now,progressAt:now};
   if(oldEscape?.owner===b.username&&oldEscape.run===frame.run&&Array.isArray(oldEscape.path)&&oldEscape.path.length<=64)
@@ -242,6 +248,8 @@ class PilotLife {
         bed_registered:!!this.bedProof&&this.homeView.bed,table:this.homeView.table,chest:this.homeView.chest,
         furnace:this.homeView.furnace,torch:this.homeView.torch,door_closed:this.homeView.doorClosed}:null,
       gathering:require('./gather_expedition.cjs').report(this.teacher),
+      learning:require('./gather_memory.cjs').report(this.teacher),
+      reforestation:require('./replant.cjs').report(this.teacher,this.bot),
       home_access:{...this.homeReturn,retryAt:this.backoff.return_home?.until||null},wool_budget:this.woolBudget};
   }
   scopedBot(generation) {
@@ -272,6 +280,7 @@ class PilotLife {
   }
   onDeath(reason='death') {
     if(this.dead)return;
+    require('./gather_memory.cjs').death(this.teacher,this.bot,this.clock());
     // Persist the interrupted operation before the death marker. Otherwise a
     // death between periodic saves can revive an older, unrelated operation.
     this.save(true);
@@ -303,6 +312,7 @@ class PilotLife {
     return true;
   }
   onDisconnect(reason='disconnected') {
+    require('./gather_memory.cjs').finish(this.teacher,'disconnected',this.clock());
     this.generation++;this.motor.pause();this.save(true);this.store.markDisconnected(reason);
     this.currentStatus='disconnected';this.message='Disconnected; persistent home and unfinished work retained';
   }
@@ -434,6 +444,8 @@ class PilotLife {
         pilotWorkbench:t.wilderness?.pilotWorkbench?plain(t.wilderness.pilotWorkbench):null,
         craterEscape:t.wilderness?.pilotCraterEscape?plain(t.wilderness.pilotCraterEscape):null,
         gatherExpedition:t.wilderness?.pilotGatherExpedition?plain(t.wilderness.pilotGatherExpedition):null,
+        gatherMemory:t.pilotGatherMemory?plain(t.pilotGatherMemory):null,
+        reforest:t.reforest?plain(t.reforest):null,
         burrow:trackedBurrow(t.wilderness?.burrow),intendedFeatures:[...new Set([...(d.construction.intendedFeatures||[]),
           ...['chest','furnace','torch'].filter(k=>view?.[k]),...(view?.bed?['bed_home']:[])])],
         workPhase:this.resumePhase,planner:Object.fromEntries(['prebuildLighting','earlyLighting','lightingPrepared','resume','coverResume','forageResume','fuelTrip']
@@ -632,6 +644,7 @@ class PilotLife {
     this.operationGeneration=generation;this.activeBot=b;
     const elapsed=Math.max(0,Math.min(10000,now-this.lastAt));this.lastAt=now;
     if(this.dead||b.health<=0){if(!this.dead)this.onDeath('health reached zero');this.motor.pause();return this.status();}
+    require('./gather_memory.cjs').observe(t,b,{now,gathering:t.phase==='gather'&&!this.recovering&&!t.wilderness.burrow&&['work','travel'].includes(this.lastMode)});
     this.pendingMetrics.activeMilliseconds=(this.pendingMetrics.activeMilliseconds||0)+elapsed;
     const activityKey=this.lastMode==='shelter_watch'?'shelterWatchMilliseconds':this.lastMode==='travel'?'travelMilliseconds':'workMilliseconds';
     this.pendingMetrics[activityKey]=(this.pendingMetrics[activityKey]||0)+elapsed;
@@ -746,7 +759,8 @@ class PilotLife {
             if(t.phase==='night_bootstrap')t.phase='gather';
             const localHarvest=t.phase==='gather',bootstrap=t.wilderness.bootstrap;
             if(localHarvest)t.wilderness.bootstrap=true;
-            try {if(!await require('./gather_expedition.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,{now:this.clock()}))
+            try {if(!await require('./replant.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,{now:this.clock()})&&
+              !await require('./gather_expedition.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,{now:this.clock()}))
               await t.tick(b,this.motor,this.frame,this.api,this.scan,this.tasks);}
             finally {if(localHarvest)t.wilderness.bootstrap=bootstrap;}
           }

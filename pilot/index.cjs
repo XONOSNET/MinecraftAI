@@ -3,11 +3,13 @@
 // Standalone, opt-in continuing life. It never joins the production assignment
 // or training APIs, and has no authority to reset or supply the continuing world.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const {randomUUID} = require('node:crypto');
+const {randomUUID,createHash} = require('node:crypto');
 const {Vec3} = require('vec3');
 const {open: openState} = require('./state.cjs');
 const riskPolicy = require('./risk_policy.cjs');
 const ROOT = path.resolve(__dirname, '..');
+const PILOT_REVISION=createHash('sha256').update(fs.readdirSync(__dirname).filter(n=>n.endsWith('.cjs')).sort()
+  .map(n=>n+'\0'+fs.readFileSync(path.join(__dirname,n),'utf8')).join('\0')+'\0'+fs.readFileSync(path.join(ROOT,'controller/reforest.js'),'utf8')).digest('hex').slice(0,16);
 const PRIMARY = 'lab_persistent_pilot', IDENTITY = 'HomeAI01', DAY = 24000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -405,7 +407,7 @@ class PilotSupervisor {
         uuid:this.control.player_uuid,entity_id:this.bot.entity.id,
         look:[this.bot.entity.yaw,this.bot.entity.pitch].every(Number.isFinite)?[this.bot.entity.yaw,this.bot.entity.pitch]:null,
         speed:Math.hypot(this.bot.entity.velocity?.x||0,this.bot.entity.velocity?.z||0),camera_watch_height:cameraWatchHeight(this.bot,life)}:null,
-      life,state:state || null,events:this.events.slice(-20),state_directory:this.directory,
+      life,state:state || null,events:this.events.slice(-20),state_directory:this.directory,pilot_revision:PILOT_REVISION,
       spider_observations:this.bot?require('./neutral_spiders.cjs').report(this.bot,
         this.life?.teacher?.wilderness?.burrow?.feet?new Vec3(...this.life.teacher.wilderness.burrow.feet):this.bot.entity?.position):[],
       production:this.health?{ready:this.health.server.ready,bots:this.health.server.bots_online,ram_percent:this.health.ram_percent,phase:this.health.world_learning?.phase}:null,

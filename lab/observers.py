@@ -4,6 +4,7 @@ import json
 import math
 import re
 import time
+import textwrap
 from pathlib import Path
 from .config import is_agent, EPISODES_PER_AGENT
 
@@ -12,6 +13,13 @@ PERSISTENT_TARGET='HomeAI01'
 DIMENSIONS=('minecraft:overworld','minecraft:the_nether','minecraft:the_end','minecraft:lab_persistent_pilot')
 CAMERA_INTERPOLATION_TICKS=4
 MODES=('survival','creative','adventure','spectator')
+
+
+def resident_detail(message, now):
+    """Short word-wrapped pages, rather than an overflowing bossbar title."""
+    pages=textwrap.wrap(' '.join(str(message).split()),width=44) or ['Waiting for resident telemetry']
+    index=int(now//6)%len(pages)
+    return (f'[{index+1}/{len(pages)}] ' if len(pages)>1 else '')+pages[index]
 
 def world_bot_phase(result,fallback):
     if result.get('state')=='stopped' or result.get('phase')=='stopped':return 'Dead'
@@ -409,6 +417,16 @@ class Observers:
             if not fresh or type(value) not in (int,float) or not math.isfinite(value):return '--'
             return f'{round(max(0,min(20,value))*5)}%'
         lines['task']+=f" | Health {vital_percent(agent.get('health'))} | Food {vital_percent(agent.get('food'))}"
+        if s['target']==PERSISTENT_TARGET:
+            # The selected resident needs a readable summary at narrow GUI
+            # sizes. Details get their own slow, word-wrapped line; never mix
+            # the full reason, identity, activity and vitals into one title.
+            activity='Shelter watch' if info.get('activity')=='shelter_watch' else str(info.get('goal') or 'Waiting').replace('_',' ').title()[:18]
+            lines['task']=f"{display_name} | {activity} | HP {vital_percent(agent.get('health'))} | Food {vital_percent(agent.get('food'))}"
+            detail=('Sheltering underground. ' if info.get('phase')=='night_burrow' else '')+str(info.get('message') or 'Waiting for resident telemetry')
+            lines['state']=resident_detail(detail,now) if fresh else 'Waiting for fresh resident telemetry'
+            route_visible=True
+            route_progress=0
         for suffix in ('stage','task','state'):
             if suffix not in lines:continue
             value=lines[suffix]

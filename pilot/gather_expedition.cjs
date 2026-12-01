@@ -17,7 +17,7 @@ function choose(t,b,state,r,now){
   const y=surface(b,x,z);if(y===null)continue;
   const goal=[x+.5,y+.1,z+.5],id=patch(goal);
   if(forbidden([x,y,z])||(r.rejected[id]||0)>now)continue;
-  const score=(r.visited[id]||0)*100+radius*.1;
+  const score=Math.min(3,r.visited[id]||0)*8+radius*.1+require('./gather_memory.cjs').penalty(t,goal,now);
   choices.push({goal,score});
  }
  choices.sort((a,c)=>a.score-c.score);
@@ -52,7 +52,7 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
  const distance=Math.hypot(p.x-r.goal[0],p.z-r.goal[2]);
  if(distance<r.best-.5){r.best=distance;r.progressAt=now;}
  const finish=blocked=>{const id=patch(r.goal);r.visited[id]=(r.visited[id]||0)+1;
-  if(blocked)r.rejected[id]=now+120000;
+  if(blocked){r.rejected[id]=now+120000;require('./gather_memory.cjs').blocked(t,r.goal,now);}
   r.lastOutcome=blocked?'Route deferred without gathering progress':'Reached a different gathering patch';
   r.goal=null;r.since=now;r.anchor=p.toArray();t.resourceAt=0;t.resources=[];t.tree=null;t.treeApproach=null;
   t.path=[];t.navigator.lastPlan=-Infinity;};

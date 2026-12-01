@@ -47,3 +47,11 @@ test('unloaded and wet terrain cannot become an exploration destination',async()
   {name,boundingBox:'empty',position:p,getProperties:()=>({})};await f.tick(1000);
   assert.equal(await f.tick(32000),false);assert.equal(f.walks.length,0);}
 });
+
+test('recorded real route failures alter the next checked destination',async()=>{
+ const f=fixture();await f.tick(1000);const r=f.t.wilderness.pilotGatherExpedition;
+ const before=expedition.choose(f.t,f.b,f.state,r,32000);
+ require('../pilot/gather_memory.cjs').blocked(f.t,before,32000);
+ const after=expedition.choose(f.t,f.b,f.state,r,32000);
+ assert.notEqual(Math.floor(before[0]/16)+','+Math.floor(before[2]/16),Math.floor(after[0]/16)+','+Math.floor(after[2]/16));
+});
