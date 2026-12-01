@@ -506,3 +506,10 @@ revalidation and cumulative dig/replan caps preserved. An unchanged retry or a
 reconnect alone earns no extra window. The optional diagnostics expose this
 proof and the last native navigation report. All 1,073 JavaScript checks passed,
 including the exact-corner regression and single-retry/cumulative-dig guards.
+
+The first live follow-through showed that the footing guard could still veto
+all recovery for a distant visible hostile. The pilot now permits an adjacent
+checked landing with threats at least twelve blocks away only when every route
+cell preserves clearance (within 0.25 block). Close threats continue to veto
+this helper. Guard diagnostics expose actual threat distances, active mining
+and resource columns. All 1,074 JavaScript checks passed after this follow-up.

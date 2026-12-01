@@ -433,6 +433,8 @@ class PilotSupervisor {
             in_water:b.entity.isInWater,standable:nav.standable(b,q.x,Math.round(b.entity.position.y),q.z),cells,
             goal,route:{reached:route.reached,path:route.path,waiting:route.waiting_for_ground,message:route.message,expanded:route.expanded},
             footing_recovery:t.pilotFootingRecovery||null,navigation:t.lastNavigation||null,
+            recovery_guards:{mine:t.wilderness?.mine?.stage||null,column:t.resourceAccess?.column?.length||0,sleeping:!!b.isSleeping,
+              threats:require('../controller/shelter_policy').threats(b).map(e=>({name:e.name,position:e.position.toArray(),distance:e.position.distanceTo(b.entity.position)}))},
             escape:require('./crater_escape.cjs').plan(t,b,this.life.frame)}));return;
         }
         if(req.method==='POST' && url.pathname==='/risk') {

@@ -15,8 +15,12 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
    proof.verifiedAt=now;
   return false;
  }
- if(require('../controller/shelter_policy').threats(b).length)return false;
- const forbidden=v=>(t.campPlots||[]).some(h=>h!==t.plot&&!(h.x===t.plot?.x&&h.z===t.plot?.z)&&privatePlotCell(v,h));
+ const threats=require('../controller/shelter_policy').threats(b);
+ if(threats.some(e=>e.position.distanceTo(p)<12))return false;
+ // Distant observers must not pin a grounded resident on an unsupported edge.
+ // Every normalized route cell must keep its distance from visible threats.
+ const forbidden=v=>(t.campPlots||[]).some(h=>h!==t.plot&&!(h.x===t.plot?.x&&h.z===t.plot?.z)&&privatePlotCell(v,h))||
+  threats.some(e=>e.position.distanceTo(new Vec3(v[0]+.5,v[1],v[2]+.5))<e.position.distanceTo(p)-.25);
  const choices=[];
  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const dy of [0,-1]){
   const at=[q.x+dx,y+dy,q.z+dz];
@@ -28,7 +32,7 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
  choices.sort((a,c)=>p.distanceTo(new Vec3(...a))-p.distanceTo(new Vec3(...c)));
  for(const goal of choices){
   const proof=nav.route(b,goal,3,64,true,{bounds,reversible:true,forbidden});
-  if(!proof.reached)continue;
+  if(!proof.reached||proof.path.some(q=>forbidden([Math.floor(q[0]),Math.round(q[1]),Math.floor(q[2])])))continue;
   const moved=await t.walk(b,motor,goal,state,api,scan,tasks);
   if(moved===false)continue;
   t.pilotFootingRecovery={goal:[...goal],requestedAt:now,verifiedAt:null};

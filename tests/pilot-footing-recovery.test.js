@@ -39,3 +39,12 @@ test('an exact block corner prefers its same-height support over the equally nea
  assert.equal(await recovery.tick(f.t,f.b,{},f.state,null,null,null,{now:2000}),false);
  assert.equal(f.t.pilotFootingRecovery.verifiedAt,2000);
 });
+
+test('distant visible threats allow only a checked landing that preserves clearance',async()=>{
+ const f=fixture();f.b.world={raycast:()=>null};
+ f.b.entities={1:{name:'zombie',position:new Vec3(20,64,.5),isValid:true}};
+ assert.equal(await f.tick(),true);
+ const goal=f.walks[0],enemy=f.b.entities[1].position;
+ assert.ok(enemy.distanceTo(new Vec3(goal[0],Math.round(goal[1]),goal[2]))>=enemy.distanceTo(f.b.entity.position)-.25);
+ f.walks.length=0;enemy.x=5;assert.equal(await f.tick(),false);assert.equal(f.walks.length,0);
+});
