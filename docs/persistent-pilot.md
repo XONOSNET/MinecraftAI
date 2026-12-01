@@ -359,3 +359,31 @@ additional observed deaths. It had not yet executed a gathering expedition or
 collected a log: danger/shelter owned that interval. Wider gathering and resource
 yield therefore remain unproven in the continuing world. Local ignored evidence
 is in `logs/pilot-gather-*.json` and `logs/pilot-gather-js-checks.log`.
+
+### Grounded respawn ledge recovery
+
+A subsequent live stall had a different cause: HomeAI01 stood at approximately
+[-15.79,54,-48.97], grounded and dry, overlapping an intact ledge while the cell
+below its centre [-16,53,-49] was air. The strict footing check rejected that
+centre, the risk policy retained cover, and refuge selection had no safe site.
+The existing reversible route planner nevertheless proved a loaded walking
+route through the old stairs. Crater excavation correctly returned no plan
+because excavation was unnecessary.
+
+During required post-death recovery only, the pilot now attempts a bounded
+adjacent supported landing via that same route planner and ordinary walking.
+It refuses water, airborne starts, active shelter/excavation, visible hostiles,
+foreign plots, unloaded cells, and unsupported destinations. It neither fills
+the hole nor fabricates footing. Once the centre is supported, normal recovery
+and threat handling resume. Ordinary gathering does not use this exception.
+The local-only `GET /diagnostics` endpoint reports nearby observed blocks,
+footing and a bounded read-only route proof for future investigations.
+
+All 1,058 JavaScript checks passed. After the pilot-only reload, the actual bot
+left the edge, climbed from Y54 through Y57 and Y63 to Y67, and continued its
+checked return with health13.33, food17 and deaths512 unchanged during the
+initial follow-through. Paper132876, four fresh training bots and automatic
+learning604 remained unchanged; the persistent world/player UUIDs and aggressive
+risk settings were preserved. This proves recovery from the observed ledge,
+not completed homebuilding, harvesting or improved survival rates. Diagnostic,
+before/after and sampled live evidence remain local in `logs/pilot-footing-*`.

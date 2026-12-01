@@ -419,6 +419,18 @@ class PilotSupervisor {
       try {
         if(req.method==='GET' && url.pathname==='/') {res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(__dirname,'dashboard.html')));return;}
         if(req.method==='GET' && url.pathname==='/status') {res.setHeader('Content-Type','application/json');res.end(JSON.stringify(this.status()));return;}
+        if(req.method==='GET' && url.pathname==='/diagnostics') {
+          const b=this.bot,t=this.life?.teacher;
+          if(!b?.entity||!t)throw Error('Pilot is not connected');
+          const nav=require('../controller/field_navigation'),q=b.entity.position.floored(),goal=require('../controller/world_navigation').homeApproach(t.plot,b);
+          const cells=[];for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)for(let y=-1;y<=1;y++){
+            const p=q.offset(x,y,z),v=b.blockAt(p);cells.push({position:p.toArray(),name:v?.name||null,shape:v?.boundingBox||null});}
+          const route=nav.route(b,goal,64,2048,true,{bounds:this.life.frame.world.bounds,reversible:true});
+          res.setHeader('Content-Type','application/json');res.end(JSON.stringify({position:b.entity.position.toArray(),on_ground:b.entity.onGround,
+            in_water:b.entity.isInWater,standable:nav.standable(b,q.x,Math.round(b.entity.position.y),q.z),cells,
+            goal,route:{reached:route.reached,path:route.path,waiting:route.waiting_for_ground,message:route.message,expanded:route.expanded},
+            escape:require('./crater_escape.cjs').plan(t,b,this.life.frame)}));return;
+        }
         if(req.method==='POST' && url.pathname==='/risk') {
           const value=this.configureRisk(await cameraBody(req,'Combat risk'));
           res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));return;

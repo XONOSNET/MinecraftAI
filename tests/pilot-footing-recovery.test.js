@@ -1,0 +1,29 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),{Vec3}=require('vec3');
+const recovery=require('../pilot/footing_recovery.cjs');
+function fixture(){
+ const walks=[],b={username:'HomeAI01',health:13,players:{},entities:{},inventory:{items:()=>[]},
+  entity:{position:new Vec3(.9,64,.5),onGround:true},blockAt:p=>{
+   const name=p.y<64&&!(p.x===0&&p.y===63&&p.z===0)?'stone':'air';
+   return {name,position:p,boundingBox:name==='air'?'empty':'block',getProperties:()=>({})};}};
+ const t={wilderness:{},campPlots:[],walk:async(_b,_m,g)=>{walks.push(g);}};
+ const state={run:'footing',world:{bounds:[-20,20,-20,20]}};
+ return {b,t,state,walks,tick:()=>recovery.tick(t,b,{},state)};
+}
+test('grounded edge over an air floor uses a checked adjacent route without changing position or terrain',async()=>{
+ const f=fixture(),p=f.b.entity.position.clone();assert.equal(require('../controller/field_navigation').standable(f.b,0,64,0),false);
+ assert.equal(await f.tick(),true);assert.ok(f.walks.length);const g=f.walks[0];
+ assert.equal(require('../controller/field_navigation').standable(f.b,Math.floor(g[0]),Math.round(g[1]),Math.floor(g[2])),true);
+ assert.deepEqual(f.b.entity.position,p);assert.equal(f.b.blockAt(new Vec3(0,63,0)).name,'air');
+ f.b.entity.position=new Vec3(g[0],Math.round(g[1]),g[2]);assert.equal(await f.tick(),false);
+});
+test('airborne, wet, active excavation and active shelter cannot borrow ledge recovery',async()=>{
+ for(const alter of [f=>f.b.entity.onGround=false,f=>f.b.entity.isInWater=true,
+  f=>f.t.wilderness.burrow={},f=>f.t.wilderness.mine={stage:'dig'},f=>f.t.resourceAccess={column:[1]}]){
+  const f=fixture();alter(f);assert.equal(await f.tick(),false);assert.equal(f.walks.length,0);
+ }
+});
+test('unloaded or unsupported neighboring cells never produce a movement request',async()=>{
+ for(const name of [null,'air','water','lava']){const f=fixture();f.b.blockAt=p=>name===null?null:
+  {name,position:p,boundingBox:'empty',getProperties:()=>({})};assert.equal(await f.tick(),false);assert.equal(f.walks.length,0);}
+});
