@@ -533,3 +533,14 @@ priority; committed native jumps settle before the next route step. The walkout
 has a ninety-active-second cap and earns no inventory, home or recovery credit.
 All 1,078 JavaScript checks passed, including walking handoff, scope/loaded-route
 refusal and budget limits.
+
+Live revision `736753c0d2e2e23a` completed the five-step crater recovery with
+one confirmed stone removal, then followed the existing stairs from Y48 through
+Y55/Y61/Y67 to the surface approach near Y72. The measured walkout used about
+42.8 active seconds; the sampled walkout death count remained1545. The walkout
+flag completed and normal survival resumed. Subsequent nearby-hostile pressure
+and deaths remain a separate survival issue; this trace is not proof of a
+survival-rate improvement. Paper113680 stayed ready, world/player UUIDs and risk
+settings were retained, and training remained intentionally paused/off. Local
+native traces are `logs/pilot-corner-recovery-*.json` and
+`logs/pilot-corner-walkout-*.json`; the full JS check log remains local.
