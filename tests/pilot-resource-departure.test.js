@@ -31,3 +31,41 @@ test('no reachable departure retains ordinary defense without manufacturing a ro
  const f=fixture(),blockAt=f.b.blockAt;f.b.blockAt=p=>Math.abs(p.x)>2||Math.abs(p.z)>2?null:blockAt(p);
  assert.equal(await f.tick(),false);assert.equal(f.walks.length,0);
 });
+
+test('a woodless resident starts a distant trip immediately despite an old cover phase and no enemies',async()=>{
+ const f=fixture();f.t.phase='night_seek_cover';f.t.wilderness.shelterWatch=true;
+ f.t.resources=[];f.b.entities={};f.t.woodReady=()=>false;
+ assert.equal(await f.tick(),true);assert.equal(f.t.phase,'gather');
+ const r=f.t.wilderness.pilotGatherExpedition,target=[...r.frontier.target];
+ assert.ok(Math.hypot(...target)>=60);assert.equal(f.t.wilderness.shelterWatch,false);
+ f.options.now+=200;assert.equal(await f.tick(),true);
+ assert.deepEqual(r.frontier.target,target);assert.deepEqual(f.walks[0].goal,f.walks[1].goal);
+ assert.deepEqual(f.items,[]);assert.deepEqual(f.b.entity.position.toArray(),[.5,64,.5]);
+});
+
+test('distant mobs do not forbid an entire outward direction but the walking route keeps hostile exclusion zones',async()=>{
+ const f=fixture();f.t.phase='gather';f.t.resources=[];f.t.woodReady=()=>false;
+ f.b.entities[3]={id:3,name:'zombie',isValid:true,position:new Vec3(14.5,64,.5)};
+ const avoid=departure.clearance(f.b,Object.values(f.b.entities));
+ assert.equal(avoid([7,64,0]),false);assert.equal(avoid([13,64,0]),true);
+ assert.equal(await f.tick(),true);
+ assert.ok(f.walks[0].intent.avoidCell);assert.equal(f.walks[0].intent.avoidCell([13,64,0]),true);
+});
+
+test('priority travel senses newly loaded trees and yields to harvesting instead of walking past resources',async ctx=>{
+ const f=fixture();f.t.phase='gather';f.t.resources=[];f.t.woodReady=()=>false;f.b.entities={};f.b.findBlocks=()=>[];
+ const target=new Vec3(2,64,0),actual=f.b.blockAt;f.b.blockAt=p=>p.equals(target)?{...actual(p),name:'oak_log',boundingBox:'block'}:actual(p);
+ let scans=0;ctx.mock.method(require('../controller/resource_scan'),'logs',async()=>{scans++;return [target];});
+ ctx.mock.method(require('../controller/tree_target'),'standingTarget',()=>target);
+ assert.equal(await f.tick(),false);assert.equal(scans,1);assert.deepEqual(f.t.resources,[target]);
+ assert.equal(f.walks.length,0);assert.deepEqual(f.items,[]);
+});
+
+test('a short checked landing keeps the resource mission through airborne flags, without granting indefinite movement',async()=>{
+ const f=fixture();f.t.phase='gather';f.t.resources=[];f.t.woodReady=()=>false;f.b.entities={};
+ assert.equal(await f.tick(),true);f.t.lastNavigation={route_complete:true,cue:[1.5,64.1,.5]};
+ f.b.entity.onGround=false;f.b.entity.position.y=64.4;f.options.now+=200;
+ assert.equal(await f.tick(),true);assert.equal(f.walks.length,1);
+ assert.equal(f.b.entity.onGround,false);assert.equal(f.b.entity.position.y,64.4);
+ f.options.now+=1500;assert.equal(await f.tick(),false);
+});

@@ -694,3 +694,36 @@ running. Training clients and automatic training remained intentionally paused;
 the resident world/player UUIDs and aggressive risk settings were preserved.
 Local evidence: `logs/resource-departure-before.json`,
 `logs/resource-departure-live.json`, and `logs/resource-departure-js-tests.txt`.
+
+### Committed outward resource travel
+
+The initial departure change still allowed broad combat/cover policy to run
+before the gathering expedition unless a short evasive route was available.
+The resident consequently remained near spawn. For an unestablished, low-stakes
+resident, a checked gathering leg now runs before those broad choices, including
+after a cover/retreat phase or respawn. Its existing distant search direction
+persists; a missing route still yields to defense and shelter. Walking proof and
+execution use the same hostile exclusion zones. Distant mobs no longer prohibit
+an entire direction merely because walking there reduces their distance, while
+close melee, explosive and ranged threats retain bounded clearance. Moving
+threats invalidate a leg without declaring its entire resource patch depleted.
+
+Priority travel performs actual loaded-tree scans every three seconds and yields
+to reachable harvesting. It does not infer wood from reaching a search target.
+A recent checked travel landing can finish through a brief airborne flag (at
+most 1.5 seconds, with actual supported landing and threat checks), rather than
+starting another burrow mid-step. Active burrows/excavations, water recovery,
+valuable inventory and established-home behavior retain their existing owners.
+No global risk preference or training behavior changed.
+
+The full JS suite passed 1,098 checks, including priority over broad survival,
+retained direction across successive legs, distant threat clearance, actual
+resource sensing and bounded landing continuation. During the first live watch,
+the resident moved from the spawn area through [-47.70,63,-7.86] to
+[-112.50,62,2.51], reporting 106 blocks from its home site. Deaths remained 1,878
+over that observed outward trip; health was 10.52 at its end. This is verified
+travel, not verified wood acquisition, house completion or a survival-rate result.
+The final landing/tree-scan changes were then reloaded with the resident's actual
+local burrow and world state preserved. Local samples are in
+`logs/committed-departure-live.json`, with checks in
+`logs/committed-departure-js-tests.txt`.

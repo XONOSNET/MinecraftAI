@@ -28,9 +28,9 @@ function frontier(t,b,state,r,now){
  }
  choices.sort((a,c)=>a.score-c.score);return choices[0]||null;
 }
-function choose(t,b,state,r,now){
+function choose(t,b,state,r,now,{avoidCell=null}={}){
  const p=b.entity.position,bounds=state.world.bounds,choices=[];
- const forbidden=q=>foreignPlots(t).some(h=>privatePlotCell(q,h));
+ const forbidden=q=>avoidCell?.(q)||foreignPlots(t).some(h=>privatePlotCell(q,h));
  if(!r.frontier)r.frontier=frontier(t,b,state,r,now);
  const target=r.frontier?.target;if(!target)return null;
  const remaining=Math.hypot(p.x-target[0],p.z-target[1]);
@@ -51,20 +51,26 @@ function choose(t,b,state,r,now){
  }
  return null;
 }
-async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
+async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now(),priority=false,avoidCell=null}={}){
  if(t.phase!=='gather'||!t.wilderness||t.wilderness.burrow||t.wilderness.mine&&t.wilderness.mine.stage!=='done'||
     t.resourceAccess?.column?.length||b.health<=0||b.isSleeping||b.entity.isInWater||b.entity.isInLava)return false;
  const p=b.entity.position,n=t.wilderness;
  if(n.fuelTrip&&wood(b)>=4||!n.fuelTrip&&t.woodReady?.(b)){if(n.pilotGatherExpedition){n.pilotGatherExpedition.goal=null;n.pilotGatherExpedition.frontier=null;}return false;}
  let r=n.pilotGatherExpedition;
- if(!r||r.run!==state.run)r=n.pilotGatherExpedition={run:state.run,anchor:p.toArray(),logs:wood(b),since:now,visited:{},rejected:{},journeys:0};
+ if(!r||r.run!==state.run)r=n.pilotGatherExpedition={run:state.run,anchor:p.toArray(),logs:wood(b),since:priority?now-30000:now,visited:{},rejected:{},journeys:0};
  r.rejected=Object.fromEntries(Object.entries(r.rejected||{}).filter(([,until])=>until>now));
  r.visited=Object.fromEntries(Object.entries(r.visited||{}).slice(-64));
  if(wood(b)!==r.logs){const gained=wood(b)>r.logs;r.logs=wood(b);if(gained){r.since=now;r.anchor=p.toArray();r.goal=null;r.frontier=null;}}
  const home=t.plot||{x:r.anchor[0],z:r.anchor[2]};r.homeDistance=Math.round(Math.hypot(p.x-home.x,p.z-home.z));
  r.furthestFromHome=Math.max(r.furthestFromHome||0,r.homeDistance);
+ // Priority travel bypasses the ordinary teacher tick, so it must still sense
+ // native loaded logs along the route rather than marching past unseen trees.
+ if(priority&&now>=(r.resourceScanAt||0)&&(typeof b.findBlocks==='function'||b.world?.getColumn)){
+  r.resourceScanAt=now+3000;
+  t.resources=await require('../controller/resource_scan').logs(b,{bounds:state.world.bounds});t.resourceAt=now;
+ }
  // Native work in reach wins over exploration, including hand harvesting.
- const targets=(t.resources||[]).filter(q=>LOG.test(b.blockAt(q)?.name||''));
+ const targets=(t.resources||[]).filter(q=>LOG.test(b.blockAt(q)?.name||'')&&!(t.ignoredTrees?.get(q.x+','+q.z)>now));
  const tree=require('../controller/tree_target');
  let reachable=tree.standingTarget(b,targets);
  if(!reachable&&targets.length&&now>=(r.treeCheckAt||0)){
@@ -82,9 +88,11 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
   }
  }
  if(!r.goal){
-  if(now-r.since<30000)return false;
+  if(priority&&now<(r.priorityRetryAt||0))return false;
+  if(priority)r.priorityRetryAt=now+1000;
+  if(!priority&&now-r.since<30000)return false;
   const here=patch(p.toArray());r.visited[here]=(r.visited[here]||0)+1;
-  r.goal=choose(t,b,state,r,now);r.activeMs=0;r.lastAt=now;r.best=Infinity;r.progressAt=now;
+  r.goal=choose(t,b,state,r,now,{avoidCell});r.activeMs=0;r.lastAt=now;r.best=Infinity;r.progressAt=now;
   if(!r.goal){if(r.frontier){r.failedFrontiers??={};r.failedFrontiers[patch([r.frontier.target[0],0,r.frontier.target[1]])]=now+120000;}
    r.frontier=null;r.since=now;return false;}
   r.journeys++;t.tree=null;t.treeApproach=null;t.pickup=null;t.path=[];t.navigator.lastPlan=-Infinity;
@@ -99,8 +107,15 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now()}={}){
   t.path=[];t.navigator.lastPlan=-Infinity;};
  if(distance<1.2&&Math.abs(p.y-r.goal[1])<.5&&b.entity.onGround){finish(false);return false;}
  if(r.activeMs>60000||now-r.progressAt>15000){finish(true);motor.pause();return false;}
- const moved=await t.walk(b,motor,r.goal,state,api,scan,tasks);
+ if(avoidCell&&!nav.travelRoute(b,r.goal,96,4096,true,{bounds:state.world.bounds,reversible:true,
+   forbidden:q=>avoidCell(q)||foreignPlots(t).some(h=>privatePlotCell(q,h))}).reached){
+  // A moving monster interrupted this leg, not proof that its entire resource
+  // patch is depleted. Keep the distant mission and try another checked leg.
+  r.goal=null;r.since=now-30000;t.path=[];t.navigator.lastPlan=-Infinity;return false;
+ }
+ const moved=await t.walk(b,motor,r.goal,state,api,scan,tasks,{avoidCell});
  if(moved===false){finish(true);return false;}
+ if(priority)r.priorityWalkAt=now;
  t.message='Searching farther for wood: '+r.homeDistance+' blocks from home; next checked leg '+Math.ceil(distance)+' blocks';
  return true;
 }

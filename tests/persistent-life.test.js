@@ -49,6 +49,18 @@ function quiet(ctx) {
   ctx.mock.method(firstNight,'interrupt',async()=>false);
 }
 
+test('a checked building-resource trip runs before broad survival policy can repeatedly reclaim it',async ctx=>{
+ const f=fixture(ctx);quiet(ctx);f.cells.clear();f.items={};f.engine.established=false;
+ f.engine.combatSettings=()=>({enabled:true,profile:'aggressive'});
+ const t=f.engine.teacher;t.phase='night_seek_cover';t.resources=[];t.woodReady=()=>false;
+ let walks=0,interrupts=0;t.walk=async()=>{walks++;};
+ ctx.mock.method(shelter,'assess',()=>({mode:'cover'}));
+ ctx.mock.method(firstNight,'interrupt',async()=>{interrupts++;return true;});
+ await f.engine.tick();assert.equal(walks,1);assert.equal(interrupts,0);
+ assert.equal(f.engine.currentGoal,'find_building_resources');assert.equal(t.phase,'gather');
+ assert.ok(f.store.snapshot().construction.gatherExpedition.frontier.target);
+});
+
 test('safe respawn resumes material acquisition without returning to an unbuilt plot or crediting a home',async ctx=>{
  const f=fixture(ctx);quiet(ctx);f.cells.clear();f.items={};f.engine.established=false;
  f.store.update({construction:{established:false}},'unbuilt_fixture');

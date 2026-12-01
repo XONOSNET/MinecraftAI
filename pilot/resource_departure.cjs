@@ -10,12 +10,39 @@ const {surface}=require('../controller/hut_teacher');
 const {privatePlotCell}=require('../controller/world_navigation');
 const risk=require('./risk_policy.cjs');
 
+function clearance(b,enemies){
+ const p=b.entity.position,readiness=require('../controller/combat_readiness');
+ const threats=enemies.map(e=>({p:e.position.clone(),limit:Math.max(.5,Math.min(p.distanceTo(e.position)-.2,
+   e.name==='creeper'?(readiness.metadata(b,e,'is_powered')===true||readiness.fuse(b,e)?12:8):
+   /^(skeleton|stray|bogged|pillager|witch|vindicator|phantom)$/.test(e.name)?12:3.5))}));
+ return q=>threats.some(e=>e.p.distanceTo(new Vec3(q[0]+.5,q[1]+.1,q[2]+.5))<e.limit);
+}
+
 async function tick(t,b,motor,frame,api,scan,tasks,{established,settings,now=Date.now()}={}){
  const n=t.wilderness,p=b.entity?.position,config=risk.settings(settings);
  if(established||!config.enabled||!n||!t.plot||n.burrow||n.mine&&!['done','approach'].includes(n.mine.stage)||
-    t.resourceAccess?.column?.length||b.health<=0||b.isSleeping||!risk.dryFooting(b)||motor.committedJump?.()||
+    t.resourceAccess?.column?.length||b.health<=0||b.isSleeping||b.entity.isInWater||b.entity.isInLava||
     !risk.inventoryValue(b.inventory.items(),b.inventory.slots||[],config).expendable)return false;
  const enemies=shelter.threats(b);
+ const previousWalk=n.pilotGatherExpedition?.priorityWalkAt,cue=t.lastNavigation?.cue,avoid=clearance(b,enemies);
+ if((b.entity.onGround===false||motor.committedJump?.())&&previousWalk!==undefined&&now-previousWalk>=0&&now-previousWalk<1500&&
+    t.phase==='gather'&&cue&&t.lastNavigation.route_complete&&p.distanceTo(new Vec3(...cue))<3&&
+    nav.standable(b,Math.floor(cue[0]),Math.round(cue[1]),Math.floor(cue[2]))&&
+    !avoid([Math.floor(cue[0]),Math.round(cue[1]),Math.floor(cue[2])])){
+  // Do not let a transient airborne flag start a new burrow between two
+  // ordinary checked walking steps. No position/ground flags are fabricated.
+  t.message='Settling onto the checked resource-search step';return true;
+ }
+ if(!risk.dryFooting(b)||motor.committedJump?.())return false;
+ // Searching for building wood is a continuing mission, including after a
+ // respawn. Broad night/nearby-mob cover policy must not consume every safe
+ // walking opportunity before the expedition is allowed to run.
+ if(['gather','night_seek_cover','night_retreat','night_recover','night_bootstrap'].includes(t.phase)){
+  const previous=t.phase,avoidCell=avoid;t.phase='gather';
+  const moved=await require('./gather_expedition.cjs').tick(t,b,motor,frame,api,scan,tasks,{now,priority:true,avoidCell});
+  if(moved){n.shelterWatch=false;delete n.coverResume;delete n.resume;return true;}
+  t.phase=previous;
+ }
  if(!enemies.length)return false;
  const r=n.pilotResourceDeparture??={};
  // Freeze this observation for both route proof and the walking planner. Never
@@ -51,4 +78,4 @@ async function tick(t,b,motor,frame,api,scan,tasks,{established,settings,now=Dat
  t.message='Leaving nearby monsters behind to find building wood over a checked route';
  return true;
 }
-module.exports={tick};
+module.exports={tick,clearance};
