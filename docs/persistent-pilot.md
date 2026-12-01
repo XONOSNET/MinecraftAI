@@ -646,3 +646,14 @@ and lets actual physics settle. It never writes position, velocity or grounded
 state. Repeated failures enter the existing per-crossing rejection mechanism so
 routes can change. Moving/committed jumps, water, burrow work and excavation are
 excluded. Focused checks cover release, exclusions and bounded edge rejection.
+
+After deployment of the movement follow-up, the live resident left the held-jump
+position [2.30,61,-71.49], regained actual grounding at Y62, and continued through
+[7.67,63,-73.51] to [10.92,64,-71.46]. Health remained20 and the sampled death
+counter stayed1793. This confirms release of the observed motion stall, not
+improved survival or neural learning. All 1,087 JS checks passed. Paper154980,
+the dashboard, world/player identities and risk settings were preserved; all
+training clients and automatic training remained intentionally off. The native
+fixture server/worlds were verified closed and removed. Local final telemetry
+is `logs/pilot-breach-final-after.json`; native motion is
+`logs/pilot-blocked-jump-live.json`.
