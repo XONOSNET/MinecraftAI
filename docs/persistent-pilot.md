@@ -544,3 +544,32 @@ survival-rate improvement. Paper113680 stayed ready, world/player UUIDs and risk
 settings were retained, and training remained intentionally paused/off. Local
 native traces are `logs/pilot-corner-recovery-*.json` and
 `logs/pilot-corner-walkout-*.json`; the full JS check log remains local.
+
+### Bedless respawn over a destroyed spawn column
+
+A native death loop repeatedly selected [-16,69,-48], fell to Y45 and died. The
+plugin's fallback respawn handler had forced the original realm spawn location
+without checking current support. Bedless respawns now select the nearest
+checked natural-ground column within 24 horizontal blocks of the unchanged
+spawn anchor. The feet are centred over supported soil/rock, with dry clear
+headroom and a supported surrounding apron. Deep crater floors more than three
+blocks below the original spawn height, liquids, falling materials, vegetation,
+hazards and manufactured platforms are excluded. No blocks are placed, no
+supplies or health are granted, and existing living/login positions are not
+relocated. Valid native bed respawns remain untouched. If no checked site
+exists, the player is disconnected with an explicit unavailable-ground report
+rather than deliberately selecting another midair respawn.
+
+A fixture-only `spawn_shaft` operation and a dedicated native verifier exercise
+the failure without touching production terrain. The private host has an
+explicit `--respect-training-pause` option: it accepts zero training clients
+only with the durable stop marker and verified paused mode/learning, preserving
+all lifecycle and memory gates. Its default roster checks remain strict.
+
+The exact compiled plugin passed an isolated Paper check: native bed sleep and
+respawn, bed destruction, a 25-block shaft under the original spawn, then three
+successive bedless deaths. All three respawns landed on supported neighbouring
+ground with 20 health, the original spawn anchor unchanged, and the shaft still
+air. These are engineered test conditions, not autonomous survival gains. The
+private server/worlds were shut down and removed. All 1,078 JS and 641 Python
+checks passed. Build/native evidence stays local under `logs/pilot-safe-spawn-*`.

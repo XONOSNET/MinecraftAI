@@ -72,6 +72,54 @@ public final class PilotWorlds extends JavaPlugin implements Listener {
     private long sequence;
     private String activeRequest;
     private boolean durabilityFailed;
+    private static final int RESPAWN_RADIUS = 24;
+
+    private boolean naturalSupport(Block block) {
+        return switch (block.getType()) {
+            case STONE, GRASS_BLOCK, DIRT, COARSE_DIRT, ROOTED_DIRT, PODZOL, MYCELIUM,
+                 MOSS_BLOCK, ANDESITE, DIORITE, GRANITE, TUFF, DEEPSLATE, CALCITE,
+                 SANDSTONE, RED_SANDSTONE, TERRACOTTA -> true;
+            default -> false;
+        };
+    }
+
+    private boolean spawnAir(Block block) {
+        String name = block.getType().name();
+        return block.isPassable() && !block.isLiquid() && !name.contains("FIRE")
+            && !name.equals("SWEET_BERRY_BUSH") && !name.equals("POWDER_SNOW")
+            && !name.equals("WITHER_ROSE") && !name.equals("COBWEB");
+    }
+
+    private boolean safeRespawnFeet(World world, int x, int y, int z) {
+        Location feet = new Location(world, x + 0.5, y, z + 0.5);
+        if (!world.getWorldBorder().isInside(feet) || !naturalSupport(world.getBlockAt(x,y-1,z))) return false;
+        // A centred, dry landing with a small supported apron. Never place the
+        // body on a crater lip, falling material, vegetation or manufactured pad.
+        for (int dx=-1;dx<=1;dx++) for (int dz=-1;dz<=1;dz++) {
+            if (!spawnAir(world.getBlockAt(x+dx,y,z+dz)) || !spawnAir(world.getBlockAt(x+dx,y+1,z+dz))) return false;
+            if (!naturalSupport(world.getBlockAt(x+dx,y-1,z+dz))
+                    && !naturalSupport(world.getBlockAt(x+dx,y-2,z+dz))) return false;
+        }
+        return true;
+    }
+
+    private Location safeRealmRespawn(World world) {
+        Location anchor = world.getSpawnLocation();
+        List<int[]> columns = new ArrayList<>();
+        for (int dx=-RESPAWN_RADIUS;dx<=RESPAWN_RADIUS;dx++) for (int dz=-RESPAWN_RADIUS;dz<=RESPAWN_RADIUS;dz++)
+            if (dx*dx+dz*dz<=RESPAWN_RADIUS*RESPAWN_RADIUS) columns.add(new int[]{dx,dz});
+        columns.sort(java.util.Comparator.comparingInt(q -> q[0]*q[0]+q[1]*q[1]));
+        int minimum = Math.max(world.getMinHeight()+2, anchor.getBlockY()-3);
+        for (int[] column : columns) {
+            int x=anchor.getBlockX()+column[0],z=anchor.getBlockZ()+column[1];
+            // Normal server-side respawn selection may load the local spawn
+            // chunks; this supplies no resource knowledge to the controller.
+            int top=Math.min(world.getMaxHeight()-2,world.getHighestBlockYAt(x,z)+1);
+            for (int y=top;y>=minimum;y--) if (safeRespawnFeet(world,x,y,z))
+                return new Location(world,x+0.5,y,z+0.5,anchor.getYaw(),anchor.getPitch());
+        }
+        return null;
+    }
 
     @Override public void onEnable() {
         recoverConfiguration();
@@ -529,6 +577,14 @@ public final class PilotWorlds extends JavaPlugin implements Listener {
                 extra.put("spawn_standing_space_verified", true);
                 extra.put("home_standing_space_verified", true);
             }
+            case "spawn_shaft" -> {
+                Location spawn=world.getSpawnLocation();
+                for (int dx=-2;dx<=2;dx++) for (int dz=-2;dz<=2;dz++)
+                    for (int sy=Math.max(world.getMinHeight()+2,spawn.getBlockY()-25);sy<=spawn.getBlockY()+2;sy++)
+                        world.getBlockAt(spawn.getBlockX()+dx,sy,spawn.getBlockZ()+dz).setType(Material.AIR,false);
+                extra.put("spawn_anchor",location(spawn));extra.put("fixture_only",true);
+                extra.put("shaft_depth",25);extra.put("safe_fallback",location(safeRealmRespawn(world)));
+            }
             case "kill", "supply", "position_home", "position_spawn" -> {
                 if (player==null || !world.getUID().equals(player.getWorld().getUID()) || !world.getName().equals(memberWorld(name)))
                     throw new IllegalArgumentException("Fixture player must be online and bound to this fixture");
@@ -654,10 +710,20 @@ public final class PilotWorlds extends JavaPlugin implements Listener {
         if (world == null || !owned(world)) { player.kickPlayer("Pilot world unavailable for native respawn."); return; }
         boolean validBed = event.isBedSpawn() && event.getRespawnLocation().getWorld() != null
             && event.getRespawnLocation().getWorld().getUID().equals(world.getUID());
-        if (!validBed) event.setRespawnLocation(world.getSpawnLocation());
+        if (!validBed) {
+            Location safe = safeRealmRespawn(world);
+            if (safe == null) {
+                emit("respawn_ground_unavailable", row("player",player.getName(),"spawn_anchor",location(world.getSpawnLocation()),
+                    "search_radius",RESPAWN_RADIUS,"world_unchanged",true));
+                player.kickPlayer("No supported dry respawn ground near the realm spawn; world preserved.");
+                return;
+            }
+            event.setRespawnLocation(safe);
+        }
         emit("respawn_selected", row("player", player.getName(), "bed_spawn", validBed,
             "native_bed_flag", event.isBedSpawn(), "missing_respawn_block", event.isMissingRespawnBlock(),
-            "reason", event.getRespawnReason().name(), "source", validBed ? "native_bed" : "realm_world_spawn",
+            "reason", event.getRespawnReason().name(), "source", validBed ? "native_bed" : "realm_safe_ground",
+            "spawn_anchor", location(world.getSpawnLocation()), "safe_ground_verified", !validBed,
             "position", location(event.getRespawnLocation()), "no_teleport", true));
         UUID id = player.getUniqueId();
         Bukkit.getScheduler().runTask(this, () -> {

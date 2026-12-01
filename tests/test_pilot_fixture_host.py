@@ -97,3 +97,14 @@ def test_hard_deadline_closes_only_private_job_and_signals_shutdown(tmp_path):
     assert closed == [True]
     assert host.stop_event.is_set()
     assert host.http.should_exit is True
+
+
+def test_explicit_fixture_pause_option_preserves_zero_training_population(health,monkeypatch,tmp_path):
+    monkeypatch.setattr(fixture,'ROOT',tmp_path)
+    (tmp_path/'data').mkdir();(tmp_path/'data/bots-stopped').write_text('intentional')
+    health.update(mode='paused',world_learning=dict(phase='paused',restore_pending=False))
+    health['server']['bots_online']=0
+    assert fixture.production_health(respect_training_pause=True)['server']['bots_online']==0
+    with pytest.raises(RuntimeError,match='lifecycle veto'):fixture.production_health()
+    health['world_learning']['phase']='training'
+    with pytest.raises(RuntimeError,match='pause has not been verified'):fixture.production_health(respect_training_pause=True)

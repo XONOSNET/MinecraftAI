@@ -54,12 +54,17 @@ def atomic_json(path, value):
         temporary.unlink(missing_ok=True)
 
 
-def production_health(expected_pid=None, initial=False):
+def production_health(expected_pid=None, initial=False, respect_training_pause=False):
     with urllib.request.urlopen('http://localhost:8000/fixture/health', timeout=5) as response:
         sample = json.load(response)
     server = sample['server']
+    paused = respect_training_pause and (ROOT/'data/bots-stopped').exists()
+    expected_bots = 0 if paused else AGENT_COUNT
+    learning=sample.get('world_learning',{})
+    if paused and (learning.get('phase')!='paused' or learning.get('restore_pending') is not False or sample.get('mode')!='paused'):
+        raise RuntimeError('Training pause has not been verified')
     if (not server['ready'] or server['busy'] or not server['desired_running'] or server['error'] or
-            server['bots_online'] != AGENT_COUNT or sample['stopped'] or sample['performance']['persistence']['error']):
+            server['bots_online'] != expected_bots or sample['stopped'] or sample['performance']['persistence']['error']):
         raise RuntimeError('Production lifecycle veto: ' + json.dumps(sample))
     # 512 MiB capped heap plus native/Node overhead fits below the continuing
     # 89% stop gate. Also require five GiB actually available on every preflight.
@@ -132,7 +137,8 @@ class KillOnCloseJob:
 
 
 class Host:
-    def __init__(self, output, duration):
+    def __init__(self, output, duration, respect_training_pause=False):
+        self.respect_training_pause = respect_training_pause
         self.output = output
         self.directory = ROOT / 'logs' / ('pilot-fixture-host-' + uuid.uuid4().hex)
         self.log = self.directory / 'console.log'
@@ -219,7 +225,7 @@ class Host:
             raise RuntimeError('The isolated Minecraft port is already occupied')
         before = None
         for index in range(3):
-            before = production_health(initial=True)
+            before = production_health(initial=True,respect_training_pause=self.respect_training_pause)
             if index < 2:
                 time.sleep(2)
         self.production_pid = before['server']['pid']
@@ -383,7 +389,7 @@ class Host:
             try:
                 if time.monotonic()>=self.deadline:
                     raise TimeoutError('Bounded fixture duration reached')
-                sample=production_health(self.production_pid)
+                sample=production_health(self.production_pid,respect_training_pause=self.respect_training_pause)
                 self.report['production_last']=sample
                 self.report['production_samples']=(self.report['production_samples']+[sample])[-120:]
                 if self.process and self.process.poll() is not None and not self.busy:
@@ -425,6 +431,7 @@ class Host:
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run',action='store_true')
+    parser.add_argument('--respect-training-pause',action='store_true')
     parser.add_argument('--duration',type=int,default=900)
     parser.add_argument('--output',default='logs/pilot-fixture-host.json')
     args=parser.parse_args()
@@ -442,7 +449,7 @@ def main():
     if os.name=='nt':
         lease.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
     lease.bind(('127.0.0.1',BROKER_PORT)); lease.listen(128)
-    host=Host(output,args.duration)
+    host=Host(output,args.duration,args.respect_training_pause)
     app=FastAPI()
 
     def auth(x_lab_token: str|None=Header(default=None)):

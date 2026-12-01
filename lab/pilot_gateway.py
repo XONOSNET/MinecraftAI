@@ -21,7 +21,7 @@ FIXTURE_WORLD = re.compile(r'lab_pilot_fixture_[a-z0-9_]{1,24}\Z')
 FIXTURE_PLAYERS = {f'PilotTest0{index}' for index in range(1, 5)}
 FIXTURE_OPERATIONS = {'home', 'setup_home', 'damage_roof', 'roof', 'damage_access',
                       'door', 'block_access', 'destroy_bed', 'bed', 'resources',
-                      'kill', 'supply', 'position_home', 'position_spawn'}
+                      'kill', 'supply', 'position_home', 'position_spawn', 'spawn_shaft'}
 PLAYER_OPERATIONS = {'kill', 'supply', 'position_home', 'position_spawn'}
 EVENTS = {'create': 'created', 'load': 'loaded', 'status': 'status',
           'unload': 'unloaded', 'retire': 'fixture_retired', 'admit': 'admission_ready',

@@ -299,3 +299,9 @@ def test_waiting_for_pilot_ack_does_not_block_other_service_requests(tmp_path):
         assert code == 200 and body['ok'] and time.monotonic()-started < .1
         assert (await pending)[0] == 504
     asyncio.run(run())
+
+
+def test_spawn_shaft_fixture_is_never_available_in_the_continuing_world():
+    from lab.pilot_gateway import build_command
+    with pytest.raises(HTTPException):
+        build_command(dict(action='fixture',world='lab_persistent_pilot',operation='spawn_shaft'))
