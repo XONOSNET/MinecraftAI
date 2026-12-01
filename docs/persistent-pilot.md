@@ -477,3 +477,16 @@ from home and furthest observed distance. All 1,071 JavaScript checks passed,
 including a moving loaded-window fixture that continues past 128 blocks while
 retaining one distant target, rejection of unloaded paths, and actual-inventory
 handoff. This fixture is not evidence of production wood acquisition or survival.
+
+Live revision `5ed5268ec5b84068` was verified after a pilot-only reload. Paper
+PID113680 and the dashboard remained running, the same world/player UUIDs and
+aggressive risk settings were retained, and all training clients/automatic
+training stayed intentionally off. The native follow-through had not entered a
+new distant expedition: repeated spawn-crater recovery and nearby combat still
+preempted gathering. This is an unresolved live recovery constraint, not proof
+of successful wider harvesting. The plugin's bedless respawn handler currently
+selects the fixed realm spawn location; crater damage around that location
+merits a separately tested native-ground respawn investigation. No terrain,
+spawn settings, inventories, home claims or lesson criteria were altered here.
+Local deployment evidence is in `logs/pilot-far-search-*.json` and the JavaScript
+check log `logs/pilot-far-search-js-checks.log`.
