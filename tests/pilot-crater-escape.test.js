@@ -57,6 +57,20 @@ test('unloaded, flooded, falling and foreign plot corridors fail closed',()=>{
  assert.equal(escape.plan(f.t,f.b,f.state,f.options),null);
 });
 
+test('an older lower completed escape cannot strand a resident in a different isolated pocket',async ctx=>{
+ const f=fixture();f.t.plot={x:12,y:3,z:0};f.options.goal=[10.5,3.1,.5];
+ f.b.blockAt=p=>{const q=p.floored(),height=q.x===0&&q.z===0?0:3,name=q.y<height?'stone':'air';
+  return {name,position:q,boundingBox:name==='air'?'empty':'block',getProperties:()=>({}),digTime:()=>7500};};
+ const old=f.t.wilderness.pilotCraterEscape={owner:f.b.username,run:f.state.run,status:'complete',exit:[-20,-15,-20]};
+ ctx.mock.method(access,'dig',async()=>false);
+ // The fixture records the requested operation; actual native excavation is
+ // separately verified and never inferred from this test's simulated terrain.
+ assert.equal(await escape.tick(f.t,f.b,f.motor,f.state,null,null,null,f.options),true);
+ assert.notEqual(f.t.wilderness.pilotCraterEscape,old);
+ assert.deepEqual(f.t.wilderness.pilotCraterEscape.origin,[0,0,0]);
+ assert.ok(f.t.wilderness.pilotCraterEscape.plannedDigs>0);
+});
+
 test('revalidation rejects changed supports, fluids, wrong ownership and lost exit',()=>{
  const f=fixture(),p=escape.plan(f.t,f.b,f.state,f.options);
  const r={...p,owner:f.b.username,run:f.state.run,index:0};assert.equal(escape.valid(f.t,f.b,f.state,r),true);

@@ -49,6 +49,32 @@ function quiet(ctx) {
   ctx.mock.method(firstNight,'interrupt',async()=>false);
 }
 
+test('safe respawn resumes material acquisition without returning to an unbuilt plot or crediting a home',async ctx=>{
+ const f=fixture(ctx);quiet(ctx);f.cells.clear();f.items={};f.engine.established=false;
+ f.store.update({construction:{established:false}},'unbuilt_fixture');
+ f.engine.onDeath();f.engine.onRespawn(f.b.entity.position,[]);
+ f.engine.homeView=physicalHome(f.b,f.plot,[]);
+ const expedition=f.engine.teacher.wilderness.pilotGatherExpedition={goal:[30,64,0],since:f.now,frontier:{target:[48,0]}};
+ f.engine.teacher.walk=async()=>{throw Error('Must not return to the empty plot');};
+ await f.engine.recover(f.engine.generation);
+ assert.equal(f.engine.recovering,false);assert.equal(f.engine.teacher.phase,'gather');
+ assert.equal(expedition.goal,null);assert.deepEqual(expedition.frontier.target,[48,0]);
+ assert.equal(f.store.snapshot().recovery.lastOutcome.outcome,'resource_bootstrap_resumed');
+ assert.equal(f.store.snapshot().metrics.recoveries,0);assert.equal(f.store.snapshot().metrics.completedGoals,0);
+ f.engine.save(true);const next=f.make();assert.equal(next.recovering,false);assert.equal(next.teacher.phase,'gather');
+});
+
+test('material restart cannot clear an established home recovery or bypass water, cave, threat or active burrow guards',ctx=>{
+ for(const change of [f=>f.engine.established=true,f=>f.b.entity.isInWater=true,
+  f=>f.engine.teacher.wilderness.burrow={},f=>ctx.mock.method(shelter,'underground',()=>true),
+  f=>ctx.mock.method(shelter,'assess',()=>({mode:'cover'}))]){
+  const f=fixture(ctx);quiet(ctx);f.cells.clear();f.items={};f.engine.established=false;
+  f.engine.onDeath();f.engine.onRespawn(f.b.entity.position,[]);f.engine.homeView=physicalHome(f.b,f.plot,[]);change(f);
+  assert.equal(f.engine.resumeResourceBootstrap(),false);assert.equal(f.engine.recovering,true);
+  ctx.mock.restoreAll();
+ }
+});
+
 test('point-blank defense runs before the post-respawn settling delay while air escape keeps first priority',async ctx=>{
  const f=fixture(ctx);quiet(ctx);f.engine.combatSettings=()=>({enabled:true,profile:'aggressive'});
  f.engine.spawnReadyAt=f.now+1500;let contacts=0;

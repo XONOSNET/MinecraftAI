@@ -491,7 +491,8 @@ class PilotLife {
       }
     }
     this.loot=null;
-    if((this.backoff.return_home?.until||0)<=now&&t.plot&&b.entity.position.distanceTo(new Vec3(t.plot.x+.5,t.plot.y+.1,t.plot.z+.5))<96&&!shelter.threats(b).length) {
+    if(this.resumeResourceBootstrap())return;
+    if((this.established||this.homeView?.usable)&&(this.backoff.return_home?.until||0)<=now&&t.plot&&b.entity.position.distanceTo(new Vec3(t.plot.x+.5,t.plot.y+.1,t.plot.z+.5))<96&&!shelter.threats(b).length) {
       const target=[t.plot.x+.5,t.plot.y+.1,t.plot.z+.5];
       const arrived=await t.walk(b,this.motor,target,this.frame,this.api,this.scan,this.tasks);
       if(generation!==this.generation)return;
@@ -510,6 +511,27 @@ class PilotLife {
       if(arrived!==false&&now-this.recoveryStarted<45000){this.message='Returning through checked terrain after respawn';return;}
     }
     await this.temporaryCover(generation);
+  }
+  resumeResourceBootstrap() {
+    const b=this.activeBot||this.bot,t=this.teacher,n=t.wilderness,now=this.clock();
+    if(!this.recovering||this.established||!t.plot||this.homeView?.usable||!n||n.burrow||
+       n.mine&&!['done','approach'].includes(n.mine.stage)||t.resourceAccess?.column?.length||
+       b.health<=0||b.isSleeping||!require('./risk_policy.cjs').dryFooting(b)||
+       shelter.underground(b)||shelter.assess(b,this.frame.world,t).mode!=='work')return false;
+    // No house or refuge is being credited. Safe post-respawn footing is enough
+    // to restart material acquisition when the remembered plot was never built.
+    t.phase='gather';t.path=[];t.navigator.lastPlan=-Infinity;t.lastProgress=Date.now();
+    const expedition=n.pilotGatherExpedition;
+    if(expedition){expedition.goal=null;expedition.since=now-30000;expedition.progressAt=now;}
+    this.store.transact(d=>{
+      d.recovery.required=false;d.recovery.phase='resource_bootstrap';
+      d.recovery.lastOutcome={outcome:'resource_bootstrap_resumed',at:now,
+        evidence:{position:point(b.entity.position),dryFooting:true,homeEstablished:false}};
+      d.goal.status='resuming';
+    },'resource_bootstrap_resumed');
+    this.recovering=false;this.currentGoal='establish_home';
+    this.message='Safe ground after respawn; finding building wood before returning to the unfinished house site';
+    return true;
   }
   async temporaryCover(generation=this.generation) {
     const b=this.activeBot||this.bot,t=this.teacher;
@@ -649,6 +671,11 @@ class PilotLife {
     this.pendingMetrics[activityKey]=(this.pendingMetrics[activityKey]||0)+elapsed;
     try {
       if(require('../controller/air_escape').tick(t,b,this.motor,this.frame)){this.lastMode='survival';this.message=t.message;return this.status();}
+      if(this.combatSettings&&now>=(this.spawnReadyAt||0)&&await require('./resource_departure.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,
+        {established:this.established,settings:typeof this.combatSettings==='function'?this.combatSettings():this.combatSettings,now})){
+        this.currentGoal='find_building_resources';this.currentStatus='working';this.lastMode='travel';
+        this.message=t.message;this.save();return this.status();
+      }
       if(await this.defendContact())return this.status();
       if(require('./blocked_jump_settle.cjs').tick(t,b,this.motor,this.frame,{now})){
         this.lastMode='recovery';this.message=t.message;this.save();return this.status();

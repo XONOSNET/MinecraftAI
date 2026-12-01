@@ -657,3 +657,40 @@ training clients and automatic training remained intentionally off. The native
 fixture server/worlds were verified closed and removed. Local final telemetry
 is `logs/pilot-breach-final-after.json`; native motion is
 `logs/pilot-blocked-jump-live.json`.
+
+### Resource departure after repeated respawns (December 1)
+
+An unestablished resident no longer treats its remembered, unbuilt plot as a
+post-respawn destination. After native dry footing and a work-safe exposure
+assessment, it can resume gathering, retaining its distant search direction and
+patch experience while discarding the obsolete walking leg. This records
+`resource_bootstrap_resumed`, not a verified home, shelter recovery, or completed
+goal. Established homes still retain their existing return/repair recovery.
+
+Before optional contact combat, a low-stakes resident without an established
+home can request a loaded, reversible departure route that increases distance
+from every visible hostile. The same avoidance constraint reaches the walking
+planner, and changed threats/terrain are checked before each action. No route
+means ordinary defense and cover retain control. Air escape, active burrows,
+excavation, committed jumps, unsafe footing and valuable supplies retain their
+guards. Low health alone does not prevent the checked departure.
+
+Live investigation also found an isolated pocket at [-6.59,61,-37.30] blocked
+by a completed escape from an older, much lower location. A different isolated
+stance now permits a new bounded staircase plan; ordinary surface movement or
+unchanged completed footing does not reset its budget. The live resident
+removed one real dirt/grass step, reached the checked exit [-8,63,-39], and then
+moved to [-8.50,64,-46.44] with the new hostile-avoiding departure message.
+Health remained 2.33 and deaths remained 1,862 during those samples. Inventory
+contained one dirt, not building wood; completed goals remained zero. This
+verifies that escape/departure sequence, not house completion, improved survival,
+or neural learning.
+
+All 1,093 JavaScript checks passed, including new recovery persistence,
+no-false-success, low-health departure, changed-threat, blocked-route and stale
+crater completion cases. Only the owned resident service was reloaded. Live
+revision was `94f0846504b11f1a`; Paper PID154980 and the dashboard remained
+running. Training clients and automatic training remained intentionally paused;
+the resident world/player UUIDs and aggressive risk settings were preserved.
+Local evidence: `logs/resource-departure-before.json`,
+`logs/resource-departure-live.json`, and `logs/resource-departure-js-tests.txt`.

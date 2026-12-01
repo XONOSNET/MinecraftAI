@@ -176,7 +176,18 @@ async function tick(t,b,motor,state,api,scan,tasks,{now=Date.now(),goal,checkpoi
   // Walking down a surface step while gathering is not another crater fall.
   // Keep completed recovery from repeatedly reclaiming ordinary work merely
   // because the unfinished home is higher than the current resource patch.
-  if(b.entity.position.y>=r.exit[1]-2)return false;
+  if(b.entity.position.y>=r.exit[1]-2){
+   const p=b.entity.position,q=p.floored();
+   // A completed escape at a much lower, different location cannot certify
+   // this footing. A new isolated pocket needs its own bounded physical plan.
+   // Ordinary surface steps still belong to gathering whenever one adjacent
+   // walking route exists; unchanged completed footing earns no fresh budget.
+   if(p.distanceTo(v(r.exit))<3||DIR.some(([dx,dz])=>[-1,0,1].some(dy=>{
+    const at=q.offset(dx,dy,dz);
+    return nav.standable(b,at.x,at.y,at.z)&&nav.route(b,[at.x+.5,at.y+.1,at.z+.5],3,128,true,
+      {bounds:state.world?.bounds,reversible:true,forbidden:cell=>!allowed(t,cell,state)}).reached;
+   })))return false;
+  }
   // A later fall/respawn is a new physical operation, while ordinary movement
   // along the verified surface route remains with the interrupted lesson.
   const next=plan(t,b,state,{goal});if(!next)return false;
