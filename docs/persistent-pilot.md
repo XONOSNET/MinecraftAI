@@ -522,3 +522,14 @@ that position with only the remaining cumulative dig allowance; it does not
 revive the stale path. A changed supported native position is rechecked after
 reconnection instead of losing the evidence of progress. All 1,075 JS checks
 passed. No extra retry is earned once the single recovery window is consumed.
+
+A final handoff defect was visible after native completion: excavation ended at
+Y47 where it connected to a proved existing walking route, but generic cover
+policy reclaimed the still-underground bot before it walked the remaining
+stairs. The pilot now retains bounded walking ownership to the checked surface
+approach. It rechecks the full reversible route, excludes foreign plots and
+uses the existing visible-threat clearance. Air/contact survival retains
+priority; committed native jumps settle before the next route step. The walkout
+has a ninety-active-second cap and earns no inventory, home or recovery credit.
+All 1,078 JavaScript checks passed, including walking handoff, scope/loaded-route
+refusal and budget limits.

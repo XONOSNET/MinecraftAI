@@ -796,6 +796,10 @@ class PilotLife {
   async escapeCrater() {
     const t=this.teacher,b=this.activeBot||this.bot,crater=require('./crater_escape.cjs'),generation=this.generation;
     if(!this.recovering&&!t.wilderness.pilotCraterEscape)return false;
+    if(await require('./crater_walkout.cjs').tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,{now:this.clock()})){
+      if(generation!==this.generation)return true;
+      this.currentGoal='escape_crater';this.currentStatus='working';this.lastMode='recovery';this.message=t.message;this.save();return true;
+    }
     const handled=await crater.tick(t,b,this.motor,this.frame,this.api,this.scan,this.tasks,
       {now:this.clock(),checkpoint:()=>this.save(true)});
     if(generation!==this.generation)return true;
