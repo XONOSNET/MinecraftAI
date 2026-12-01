@@ -661,3 +661,27 @@ test('resident open-roof departure uses exit willingness and does not require re
  for(let i=0;i<8&&f.t.wilderness.burrow;i++)await burrow.tick(f.t,f.b,f.motor,f.state);
  assert.equal(f.t.wilderness.burrow,null);assert.equal(f.b.entity.position.y,64);assert.deepEqual(f.t.milestones,[]);
 });
+
+test('resident restores a missing owned roof support before retrying exhausted roof placement',async ctx=>{
+ const helper=require('../pilot/breached_burrow_exit.cjs'),f=damagedRefuge(ctx,{roof:true,carried:4});
+ f.cells.set(new Vec3(...f.s.lip).toString(),'air');f.s.shellRecovery={at:Date.now()-16000,attempts:6,status:'Bounded repair exhausted'};
+ assert.equal(await helper.repairSupport(f.t,f.b,f.motor,f.state),true);assert.equal(f.dirt(),3);
+ assert.equal(f.b.blockAt(new Vec3(...f.s.lip)).name,'dirt');assert.equal(f.s.shellRecovery,null);
+ await burrow.tick(f.t,f.b,f.motor,f.state);assert.equal(burrow.sealed(f.b,f.s),true);assert.equal(f.dirt(),2);
+});
+
+test('owned-support recovery preserves an exit reserve and never credits refused placements',async ctx=>{
+ const helper=require('../pilot/breached_burrow_exit.cjs'),f=damagedRefuge(ctx,{roof:true,carried:3});
+ f.cells.set(new Vec3(...f.s.lip).toString(),'air');assert.equal(await helper.repairSupport(f.t,f.b,f.motor,f.state),false);
+ assert.equal(f.dirt(),3);f.setDirt(4);f.b._placeBlockWithOptions=async()=>{throw Error('Server refused placement');};
+ assert.equal(await helper.repairSupport(f.t,f.b,f.motor,f.state),false);assert.equal(f.dirt(),4);
+ assert.equal(f.s.roofSupportRecovery.restoredAt,undefined);assert.equal(f.b.blockAt(new Vec3(...f.s.lip)).name,'air');
+});
+
+test('a newly destroyed confirmed support earns a fresh bounded repair while unchanged failures do not',async ctx=>{
+ const helper=require('../pilot/breached_burrow_exit.cjs'),f=damagedRefuge(ctx,{roof:true,carried:4});
+ f.cells.set(new Vec3(...f.s.lip).toString(),'air');
+ f.s.roofSupportRecovery={at:Date.now()-20000,attempts:2,restoredAt:Date.now()-19000};
+ assert.equal(await helper.repairSupport(f.t,f.b,f.motor,f.state),true);
+ assert.ok(f.s.roofSupportRecovery.previousRestoredAt);assert.equal(f.dirt(),3);
+});

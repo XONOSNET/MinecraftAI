@@ -617,3 +617,23 @@ sealed shell. Departure proof is retained across a reconnect and never counts
 as a restored seal. The pilot uses the existing explicit exit-risk assessment,
 which is separate from the ordinary stay-in-cover assessment. All 1,081 JS
 checks passed, including night willingness and departure through dry air gaps.
+
+Further native inspection showed that both roof and owned supporting lip were
+air. Safe departure can be refused by hostiles visible from the surface but not
+from the shaft bottom; the resident must then repair protection. A bounded
+pilot-only support recovery now replaces the missing owned lip with actual
+carried dirt, retaining an exit reserve. Only confirmed native support placement
+reopens a roof-repair window. Unchanged refused placements stay bounded; a
+later destruction of a previously confirmed support is a new physical breach.
+
+A disposable Paper test dug a real two-block shaft, placed and removed real
+cover, and began with an exhausted repair record. It confirmed restoration of
+both lip and roof, then reopened the roof, made a dry side breach and completed
+the normal dirt ascent. Health stayed20 and lesson milestones stayed empty.
+The fixture supplies and placements were engineered test conditions, not
+production achievements. The fixture world/server were closed and removed.
+All 1,084 JS checks passed. The live resident was attacked before the first safe
+exit and died; the stalled refuge was consequently discarded on native respawn.
+The last live check showed actual gathering movement again with20 health. The
+old refuge's recovery is not claimed as a live success. Native test evidence is
+in `logs/pilot-breach-native/report.json` and its host cleanup report.

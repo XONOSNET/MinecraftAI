@@ -174,7 +174,7 @@ function trackedMine(m) {
 function trackedBurrow(s) {
   if(!s)return null;
   const keys=['feet','cap','lip','stage','resume','cap_name','lip_name','reason','shellVerified','shellRepairs',
-    'repairNotch','exitNotch','coverNotches','workspace','furnacePocket','pilotBootstrap','breachExit'];
+    'repairNotch','exitNotch','coverNotches','workspace','furnacePocket','pilotBootstrap','breachExit','roofSupportRecovery'];
   return Object.fromEntries(keys.filter(k=>s[k]!==undefined).map(k=>[k,plain(s[k])]));
 }
 
@@ -658,6 +658,11 @@ class PilotLife {
       if(t.wilderness.burrow)revalidateLegacyBurrow(b,t.wilderness.burrow);
       if(require('./breached_burrow_exit.cjs').prepare(t,b,this.frame,{now})){
         this.burrowFailure=null;this.currentGoal='leave_damaged_shelter';this.currentStatus='working';
+        this.lastMode='recovery';this.message=t.message;this.save(true);return this.status();
+      }
+      if(await require('./breached_burrow_exit.cjs').repairSupport(t,b,this.motor,this.frame,{now})){
+        if(generation!==this.generation)return this.status();
+        this.burrowFailure=null;this.currentGoal='repair_damaged_roof';this.currentStatus='working';
         this.lastMode='recovery';this.message=t.message;this.save(true);return this.status();
       }
       const failure=this.burrowFailure;
