@@ -573,3 +573,17 @@ ground with 20 health, the original spawn anchor unchanged, and the shaft still
 air. These are engineered test conditions, not autonomous survival gains. The
 private server/worlds were shut down and removed. All 1,078 JS and 641 Python
 checks passed. Build/native evidence stays local under `logs/pilot-safe-spawn-*`.
+
+Production verification: the tested JAR (SHA256
+`a14b2df7127709f98dead6e6a582ce90677e05eb4694eef0f427fd7015c1c7f3`)
+was installed during a saved Paper restart while the dashboard stayed up. The
+resident resumed in the same world/player UUID scope and retained aggressive
+risk settings. Its saved falling position caused one last native fall, then the
+new `realm_safe_ground` respawn event selected [-19.5,70,-50.5] with verified
+support while the original anchor remained [-16,69,-48]. The sampled death
+counter then held at1757 with20 health as the resident walked back to its home
+area and onward to approximately [-13.30,69,-76.50]. This verifies removal of
+the observed falling respawn loop, not general combat or survival improvement.
+Paper154980 was ready, HomeAI01 connected, and all training clients/automatic
+training remained intentionally off. Local before/after/fixture evidence is
+under `logs/pilot-safe-spawn-*`; no world or binary artifact was published.
