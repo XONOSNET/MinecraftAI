@@ -757,3 +757,41 @@ verified full-health climb, health fell to18 during surface travel, followed by
 death1922 and an actual respawn. The next sample showed resumed resource travel
 without an active burrow, health14.17. The classification fix released the
 observed shelter hold; it did not solve the subsequent surface survival failure.
+
+### User-requested fresh woodland start (December 1)
+
+The user explicitly requested restarting in a completely new area because the
+old spawn region was depleted. This was an operator relocation, not autonomous
+exploration or a lesson success. The existing persistent world and player UUIDs
+were retained. A native biome search near [2048,2048] and spectator terrain survey
+found a dry, naturally flat house clearing at [2087,69,2083]. Loaded native scans
+verified198 log blocks across41 log-bearing columns within64 horizontal blocks;
+the nearest was27.02 blocks from the site. No trees, items, pads or terrain were
+created, and health, inventory, time and survival difficulty were not supplied
+or reset.
+
+The world's native fallback spawn and the resident's unbuilt house plan now
+point to that clearing. Its boundary expanded from512 to8192 to include both
+the preserved old area and fresh woodland; the controller still works within
+its usual bounded240-block radius around the new spawn. Old site-specific routes,
+refuge/mining operations, storage claims and incomplete construction intent were
+archived locally and cleared from active planning so they cannot pull him back
+to the crater. Gathering experience, replanting records, identity, risk settings,
+historical counters and observed-day history were retained. The intervention is
+explicitly counted as operator assistance, with no completed goal awarded.
+
+Only the resident service was paused/restarted. Paper and the dashboard stayed
+running; the other bots and automatic training stayed intentionally off. Temporary
+operator/spectator access used for the requested survey was removed, survival
+mode restored, and the resident resumed at the new location. Evidence and the
+full prior state remain local in `logs/pilot-relocation-report.json`,
+`logs/pilot-relocation-before.json`, `logs/pilot-relocation-final.json` and the
+timestamped state archive named in the report. This verifies a supplied new
+starting location with actual nearby wood, not autonomous material acquisition.
+
+The first post-resume native telemetry did verify subsequent acquisition:
+HomeAI01 carried two actual oak logs at [2095.10,70,2082.52], health20, with
+the message `Collecting harvested wood at its actual height`. The house claim
+remained at the new clearing and completed goals remained zero. World/player,
+risk settings and gathering-memory update count matched the pre-relocation
+record; Paper PID154980 was unchanged, with zero training bots and training off.
